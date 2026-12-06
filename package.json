@@ -1,6 +1,6 @@
 {
-  "name": "ramayana-chronicles-2d",
-  "version": "0.2.0",
+  "name": "ramayana-chronicles-3d",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,7 +8,11 @@
     "build": "tsc && vite build",
     "preview": "vite preview"
   },
+  "dependencies": {
+    "three": "^0.170.0"
+  },
   "devDependencies": {
+    "@types/three": "^0.170.0",
     "typescript": "^5.6.3",
     "vite": "^6.0.1"
   }

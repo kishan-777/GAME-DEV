@@ -1,6 +1,5 @@
 import type { StoryBeat } from './cinematic';
-import type { BiomeType } from '../game/worldArt';
-import type { WorldNPC, Enemy2D } from '../game/engine2d';
+import type { WeaponType } from '../game/combat';
 
 export type Lang = 'hi' | 'en';
 
@@ -16,20 +15,18 @@ export interface ChapterDef {
   id: number;
   titleHi: string;
   subtitleHi: string;
-  biome: BiomeType;
   heroRole: 'ravana' | 'rama';
-  weapon: 'sword' | 'bow';
+  weapon: WeaponType;
   weaponLabel: string;
-  spawnX: number;
-  targetX: number;
+  hasBattle: boolean;
+  spawn: { x: number; z: number };
+  target: { x: number; z: number };
   objectiveHi: string;
   objectiveEn: string;
   battleObjectiveHi?: string;
   battleObjectiveEn?: string;
   interactPromptHi: string;
   interactPromptEn: string;
-  npcs: WorldNPC[];
-  enemies: Omit<Enemy2D, 'vx' | 'vy' | 'anim' | 'animTimer' | 'windupTimer' | 'cooldown' | 'alive'>[];
   idleBeat: StoryBeat;
   lines: DialogueLine[];
   completionHi: string;
@@ -39,10 +36,11 @@ export interface ChapterDef {
 export const PROLOGUE_BEATS: StoryBeat[] = [
   {
     bannerTitle: 'BRAHMA • VISHNU • MAHESH',
-    bannerSub: 'Cosmic Creation & The Eternal Dharma',
-    durationSec: 7.0,
-    panStartX: 80,
-    panEndX: 280,
+    bannerSub: 'The Trimurti & Cosmic Creation',
+    durationSec: 6.5,
+    camFocus: { x: 0, y: 8, z: -78 },
+    camRadius: 22,
+    camHeight: 12,
     line: {
       speakerHi: 'Katha-Vachak (Narrator)',
       speakerEn: 'Narrator',
@@ -54,9 +52,10 @@ export const PROLOGUE_BEATS: StoryBeat[] = [
   {
     bannerTitle: 'ASURAS vs. INDRA DEV',
     bannerSub: 'The First Celestial Battle',
-    durationSec: 7.0,
-    panStartX: 280,
-    panEndX: 520,
+    durationSec: 6.5,
+    camFocus: { x: -48, y: 4, z: -28 },
+    camRadius: 16,
+    camHeight: 6,
     line: {
       speakerHi: 'Katha-Vachak (Narrator)',
       speakerEn: 'Narrator',
@@ -69,13 +68,14 @@ export const PROLOGUE_BEATS: StoryBeat[] = [
     bannerTitle: 'RAVANA KI TAPASYA',
     bannerSub: 'Lord Brahma Grants The Boon — March to Lanka',
     durationSec: 7.0,
-    panStartX: 520,
-    panEndX: 720,
+    camFocus: { x: -48, y: 4.5, z: -28 },
+    camRadius: 12,
+    camHeight: 4,
     line: {
       speakerHi: 'Katha-Vachak (Narrator)',
       speakerEn: 'Narrator',
-      textHi: 'Kathor tapasya se prasanna hokar Brahma Ji ne Ravana ko vardaan diya. Ab ahankar se bhara Ravana, Kubera se Swarna Lanka chheenne nikal pada!',
-      textEn: 'Pleased by his severe penance, Lord Brahma granted Ravana his boon. Empowered, Ravana marches to seize Golden Lanka from Kubera!',
+      textHi: 'Kathor tapasya se prasanna hokar Brahma Ji ne Ravana ko amarata ka vardaan diya. Ab ahankar se bhara Ravana, Kubera se Swarna Lanka chheenne nikal pada!',
+      textEn: 'Pleased by his severe penance, Lord Brahma granted Ravana his boon. Empowered and proud, Ravana marches to seize Golden Lanka from Kubera!',
       audioFile: '/audio/film/tapasya_brahma.mp3',
     },
   },
@@ -85,33 +85,26 @@ export const CHAPTERS: ChapterDef[] = [
   {
     id: 1,
     titleHi: 'Adhyay 1: Ravana Tapasya aur Lanka Vijay',
-    subtitleHi: 'Play as Ravana — Battle Kubera’s guards in Golden Lanka',
-    biome: 'lanka',
+    subtitleHi: 'Battle Kubera’s guards & claim Golden Lanka',
     heroRole: 'ravana',
     weapon: 'sword',
     weaponLabel: '⚔️ Chandrahasa Sword',
-    spawnX: 220,
-    targetX: 1180,
-    objectiveHi: 'Chandrahasa Talwar [Click/F] se Lanka ke sainikon ko parajit karein',
+    hasBattle: true,
+    spawn: { x: -24, z: -28 },
+    target: { x: -48, z: -28 },
+    objectiveHi: 'Chandrahasa Talwar [Click/F] se Kubera ke sainikon ko parajit karein',
     objectiveEn: 'Defeat Kubera’s guards using Chandrahasa Sword [Click/F]',
     battleObjectiveHi: 'Sainik parajit! Ab Kubera se samvaad karein [E]',
-    battleObjectiveEn: 'Guards defeated! Confront Kubera ahead [E]',
+    battleObjectiveEn: 'Guards defeated! Confront Kubera at the Citadel [E]',
     interactPromptHi: 'Kubera ko lalkarein',
     interactPromptEn: 'Confront Kubera',
-    npcs: [
-      { id: 'vibhishana', role: 'vibhishana', name: 'Vibhishana', x: 1100, y: 0, facing: -1 },
-      { id: 'kubera', role: 'kubera', name: 'Kubera', x: 1180, y: 0, facing: -1 },
-    ],
-    enemies: [
-      { id: 'g1', role: 'lanka_guard', name: 'Lanka Sentinel', x: 640, y: 0, facing: -1, hp: 70, maxHp: 70, speed: 135, damage: 10, range: 75 },
-      { id: 'g2', role: 'lanka_guard', name: 'Lanka Commander', x: 880, y: 0, facing: -1, hp: 90, maxHp: 90, speed: 150, damage: 12, range: 75 },
-    ],
     idleBeat: {
-      bannerTitle: 'SWARNA LANKA',
+      bannerTitle: 'LANKA KA SINHASAN',
       bannerSub: 'Ravana’s Ambition Grows',
       durationSec: 7.0,
-      panStartX: 200,
-      panEndX: 540,
+      camFocus: { x: -48, y: 4, z: -28 },
+      camRadius: 15,
+      camHeight: 7,
       line: {
         speakerHi: 'Ravana',
         speakerEn: 'Ravana',
@@ -132,7 +125,7 @@ export const CHAPTERS: ChapterDef[] = [
         speakerHi: 'Ravana',
         speakerEn: 'Ravana',
         textHi: 'Ab Lanka ka Samrat main hoon! Jab adharma itna badh gaya, tab dharti ki raksha ke liye Ayodhya mein Shri Rama ne avatar liya...',
-        textEn: 'I am the Emperor of Lanka now! As adharma grew, Shri Rama took birth in Ayodhya to restore dharma...',
+        textEn: 'I am the Emperor of Lanka now! As adharma grew across the earth, Shri Rama took birth in Ayodhya to restore dharma...',
         audioFile: '/audio/film/tapasya_brahma.mp3',
       },
     ],
@@ -142,30 +135,24 @@ export const CHAPTERS: ChapterDef[] = [
   {
     id: 2,
     titleHi: 'Adhyay 2: Ayodhya se Vangaman',
-    subtitleHi: 'Play as Shri Rama — Depart Ayodhya with Sita & Lakshmana',
-    biome: 'ayodhya',
+    subtitleHi: 'Shri Rama, Mata Sita & Lakshmana enter the forest',
     heroRole: 'rama',
     weapon: 'bow',
     weaponLabel: '🏹 Kodanda Bow',
-    spawnX: 220,
-    targetX: 980,
-    objectiveHi: 'Aage badhkar Maharaj Dasharatha aur Lakshmana se samvaad karein [E]',
-    objectiveEn: 'Walk forward to speak with King Dasharatha & Lakshmana [E]',
-    interactPromptHi: 'Lakshmana aur Sita se samvaad karein',
-    interactPromptEn: 'Speak with Lakshmana & Sita',
-    npcs: [
-      { id: 'dasharatha', role: 'dasharatha', name: 'King Dasharatha', x: 520, y: 0, facing: 1 },
-      { id: 'vashistha', role: 'vashistha', name: 'Rishi Vashistha', x: 640, y: 0, facing: -1 },
-      { id: 'sita', role: 'sita', name: 'Mata Sita', x: 920, y: 0, facing: -1 },
-      { id: 'lakshmana', role: 'lakshmana', name: 'Lakshmana', x: 980, y: 0, facing: -1 },
-    ],
-    enemies: [],
+    hasBattle: false,
+    spawn: { x: 0, z: -88 },
+    target: { x: 0, z: -72 },
+    objectiveHi: 'Van-Dwaar paar karke Lakshmana se samvaad karein [E]',
+    objectiveEn: 'Walk through the Forest Gate and speak with Lakshmana [E]',
+    interactPromptHi: 'Lakshmana se samvaad karein',
+    interactPromptEn: 'Speak with Lakshmana',
     idleBeat: {
       bannerTitle: 'PITASHRI KA VACHAN',
       bannerSub: 'Fourteen Years of Vanvaas',
       durationSec: 6.5,
-      panStartX: 240,
-      panEndX: 600,
+      camFocus: { x: 0, y: 3, z: -78 },
+      camRadius: 14,
+      camHeight: 5,
       line: {
         speakerHi: 'Shri Rama',
         speakerEn: 'Shri Rama',
@@ -190,38 +177,32 @@ export const CHAPTERS: ChapterDef[] = [
         audioFile: '/audio/film/ch1_vangaman.mp3',
       },
     ],
-    completionHi: 'Vanvaas ki paavan yatra aarambh hui. Agla padaav — Chitrakoot aur Viradha Yuddha.',
-    completionEn: 'The sacred exile begins. Next — Chitrakoot & the Battle of Viradha.',
+    completionHi: 'Vanvaas ki paavan yatra aarambh hui. Agla padaav — Chitrakoot aur Dandakaranya.',
+    completionEn: 'The sacred exile begins. Next destination — Chitrakoot & Dandakaranya.',
   },
   {
     id: 3,
     titleHi: 'Adhyay 3: Chitrakoot aur Viradha Yuddha',
-    subtitleHi: 'Play as Shri Rama — Defeat the Giant Viradha',
-    biome: 'chitrakoot',
+    subtitleHi: 'Defeat the Forest Giant & receive Ashram blessings',
     heroRole: 'rama',
     weapon: 'bow',
     weaponLabel: '🏹 Kodanda Bow',
-    spawnX: 220,
-    targetX: 1180,
+    hasBattle: true,
+    spawn: { x: -16, z: -48 },
+    target: { x: -48, z: -28 },
     objectiveHi: 'Kodanda Dhanush [Click/F] se Vishaal Rakshasa Viradha ko parajit karein',
     objectiveEn: 'Defeat the Forest Giant Viradha using Kodanda Bow [Click/F]',
-    battleObjectiveHi: 'Viradha samapt! Ab Bharata aur Sita se samvaad karein [E]',
-    battleObjectiveEn: 'Giant defeated! Speak with Bharata & Sita [E]',
-    interactPromptHi: 'Bharata aur Sita se samvaad karein',
-    interactPromptEn: 'Speak with Bharata & Sita',
-    npcs: [
-      { id: 'bharata', role: 'bharata', name: 'Bharata', x: 1120, y: 0, facing: -1 },
-      { id: 'sita', role: 'sita', name: 'Mata Sita', x: 1180, y: 0, facing: -1 },
-    ],
-    enemies: [
-      { id: 'viradha', role: 'viradha_giant', name: 'Viradha (Forest Giant)', x: 840, y: 0, facing: -1, hp: 160, maxHp: 160, speed: 105, damage: 16, range: 95 },
-    ],
+    battleObjectiveHi: 'Rakshasa samapt! Ab Chitrakoot Mandir mein darshan karein [E]',
+    battleObjectiveEn: 'Giant defeated! Offer prayers at Chitrakoot Shrine [E]',
+    interactPromptHi: 'Chitrakoot Mandir mein darshan karein',
+    interactPromptEn: 'Offer prayers at Chitrakoot Shrine',
     idleBeat: {
       bannerTitle: 'DANDAKARANYA TAPOVAN',
-      bannerSub: 'Protectors of the Sages',
+      bannerSub: 'Where Sages & Demons Cross Paths',
       durationSec: 6.5,
-      panStartX: 220,
-      panEndX: 560,
+      camFocus: { x: -48, y: 3, z: -28 },
+      camRadius: 15,
+      camHeight: 6,
       line: {
         speakerHi: 'Mata Sita',
         speakerEn: 'Mata Sita',
@@ -241,45 +222,37 @@ export const CHAPTERS: ChapterDef[] = [
       {
         speakerHi: 'Shri Rama',
         speakerEn: 'Shri Rama',
-        textHi: 'Bharata, tum Ayodhya laut kar rajya sambhalo. Ab hum Godavari tat par Panchavati ki aur badhenge.',
-        textEn: 'Bharata, return and rule Ayodhya justly. We shall now journey toward Panchavati by the Godavari.',
+        textHi: 'Site, ab humein Godavari tat ki aur chalna hoga, jahan Panchavati ka paavan van sthit hai.',
+        textEn: 'Sita, we must now journey toward the banks of the Godavari, where Panchavati lies.',
         audioFile: '/audio/film/ch2_giant.mp3',
       },
     ],
-    completionHi: 'Chitrakoot ke darshan purna hue. Ab Panchavati Kutia chalein!',
-    completionEn: 'Chitrakoot complete. Onward to Panchavati Kutia!',
+    completionHi: 'Chitrakoot ke darshan purna hue. Ab Godavari paar kar Panchavati chalein!',
+    completionEn: 'Chitrakoot complete. Cross the Godavari to reach Panchavati!',
   },
   {
     id: 4,
     titleHi: 'Adhyay 4: Panchavati Kutia aur Rakshasa Yuddha',
-    subtitleHi: 'Defend Panchavati against Khara-Dushana’s warriors',
-    biome: 'panchavati',
+    subtitleHi: 'Cross Godavari & defend the hermitage',
     heroRole: 'rama',
     weapon: 'bow',
     weaponLabel: '🏹 Kodanda Bow',
-    spawnX: 220,
-    targetX: 1180,
-    objectiveHi: 'Panchavati ke Rakshasa yoddhaon ko parajit karein [Click/F]',
-    objectiveEn: 'Defeat the Rakshasa warriors invading Panchavati [Click/F]',
-    battleObjectiveHi: 'Panchavati surakshit! Kutia par Lakshmana se baat karein [E]',
+    hasBattle: true,
+    spawn: { x: 0, z: -8 },
+    target: { x: 37, z: 44 },
+    objectiveHi: 'Godavari setu paar kar Panchavati ke Rakshason ko parajit karein [Click/F]',
+    objectiveEn: 'Cross the Godavari bridge & defeat the Rakshasas near Panchavati [Click/F]',
+    battleObjectiveHi: 'Panchavati surakshit! Kutia ke paas Lakshmana se baat karein [E]',
     battleObjectiveEn: 'Panchavati secured! Speak with Lakshmana at the Kutia [E]',
-    interactPromptHi: 'Lakshmana aur Agastya Muni se baat karein',
-    interactPromptEn: 'Speak with Lakshmana & Rishi Agastya',
-    npcs: [
-      { id: 'agastya', role: 'agastya', name: 'Rishi Agastya', x: 420, y: 0, facing: 1 },
-      { id: 'shurpanakha', role: 'shurpanakha', name: 'Shurpanakha', x: 1020, y: 0, facing: -1 },
-      { id: 'lakshmana', role: 'lakshmana', name: 'Lakshmana', x: 1180, y: 0, facing: -1 },
-    ],
-    enemies: [
-      { id: 'r1', role: 'rakshasa_warrior', name: 'Khara', x: 740, y: 0, facing: -1, hp: 90, maxHp: 90, speed: 155, damage: 12, range: 80 },
-      { id: 'r2', role: 'rakshasa_warrior', name: 'Dushana', x: 920, y: 0, facing: -1, hp: 95, maxHp: 95, speed: 160, damage: 12, range: 80 },
-    ],
+    interactPromptHi: 'Panchavati Kutia ka nirikshan karein',
+    interactPromptEn: 'Inspect Panchavati Hermitage',
     idleBeat: {
       bannerTitle: 'GODAVARI TAT • PANCHAVATI',
-      bannerSub: 'Serenity Before the Storm',
+      bannerSub: 'A Serene Sanctuary Before the Storm',
       durationSec: 6.5,
-      panStartX: 220,
-      panEndX: 580,
+      camFocus: { x: 42, y: 3, z: 48 },
+      camRadius: 15,
+      camHeight: 6,
       line: {
         speakerHi: 'Lakshmana',
         speakerEn: 'Lakshmana',
@@ -311,29 +284,23 @@ export const CHAPTERS: ChapterDef[] = [
     id: 5,
     titleHi: 'Adhyay 5: Swarna Mrig, Sita Haran aur Jatayu',
     subtitleHi: 'The Golden Deer, Ravana’s deceit & Jatayu’s sacrifice',
-    biome: 'panchavati',
     heroRole: 'rama',
     weapon: 'bow',
     weaponLabel: '🏹 Kodanda Bow',
-    spawnX: 220,
-    targetX: 1080,
-    objectiveHi: 'Purva van mein Swarna Mrig aur Jatayu ke paas jaayein [E]',
-    objectiveEn: 'Approach the Golden Deer & Jatayu ahead [E]',
+    hasBattle: false,
+    spawn: { x: 37, z: 42 },
+    target: { x: 64, z: 54 },
+    objectiveHi: 'Purva van mein Swarna Mrig ke paas jaayein [E]',
+    objectiveEn: 'Approach the Golden Deer in the eastern glade [E]',
     interactPromptHi: 'Swarna Mrig ka peecha karein',
     interactPromptEn: 'Confront the Golden Deer',
-    npcs: [
-      { id: 'sita', role: 'sita', name: 'Mata Sita', x: 340, y: 0, facing: 1 },
-      { id: 'ravana_sadhu', role: 'ravana_sadhu', name: 'Ravana (Sadhu)', x: 520, y: 0, facing: -1 },
-      { id: 'golden_deer', role: 'golden_deer', name: 'Swarna Mrig (Maricha)', x: 1080, y: 0, facing: -1 },
-      { id: 'jatayu', role: 'jatayu', name: 'Jatayu', x: 960, y: -165, facing: 1 },
-    ],
-    enemies: [],
     idleBeat: {
       bannerTitle: 'JATAYU KA BALIDAN',
       bannerSub: 'Wings Against Darkness',
       durationSec: 6.5,
-      panStartX: 520,
-      panEndX: 920,
+      camFocus: { x: 64, y: 5, z: 54 },
+      camRadius: 16,
+      camHeight: 7,
       line: {
         speakerHi: 'Jatayu',
         speakerEn: 'Jatayu',
