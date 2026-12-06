@@ -57,13 +57,11 @@ const cinematic = new CinematicDirector(audioPlayer);
 const touchControls = new TouchControls({
   onAttack: () => {
     if (!inGame || dialogueActive || cinematic.active) return;
-    idleTimer = 0;
-    combat.triggerAttack(activeChapter.weapon, hero.pos, hero.yaw);
+      combat.triggerAttack(activeChapter.weapon, hero.pos, hero.yaw);
   },
   onInteract: () => {
     if (!inGame || dialogueActive || cinematic.active) return;
-    idleTimer = 0;
-    const canTalk = !activeChapter.hasBattle || combat.allDefeated();
+      const canTalk = !activeChapter.hasBattle || combat.allDefeated();
     const d = Math.hypot(hero.pos.x - activeChapter.target.x, hero.pos.z - activeChapter.target.z);
     if (canTalk && d < 6.0) beginDialogue();
   },
@@ -127,9 +125,17 @@ let dialogueActive = false;
 let lineIdx = 0;
 let playerHp = 100;
 let playerDead = false;
-let idleTimer = 0;
 let currentWave = 1;
 const TOTAL_WAVES = 3;
+
+interface QuestSeal {
+  mesh: THREE.Mesh;
+  x: number;
+  z: number;
+  collected: boolean;
+  label: string;
+}
+let activeSeals: QuestSeal[] = [];
 
 let camYaw = Math.PI;
 let camPitch = 0.28;
@@ -160,13 +166,55 @@ function renderChapterCards() {
   });
 }
 
+function clearSeals() {
+  for (const s of activeSeals) scene.remove(s.mesh);
+  activeSeals = [];
+}
+
+function spawnChapterSeals(chId: number) {
+  clearSeals();
+  const specs: { x: number; z: number; label: string; color: string }[] =
+    chId === 1
+      ? [
+          { x: -58, z: -18, label: 'Activate West Tower Seal', color: '#fbbf24' },
+          { x: -38, z: -18, label: 'Activate East Tower Seal', color: '#fbbf24' },
+        ]
+      : chId === 3
+      ? [
+          { x: -36, z: -20, label: 'Destroy Cursed Totem I', color: '#ef4444' },
+          { x: -58, z: -36, label: 'Destroy Cursed Totem II', color: '#ef4444' },
+        ]
+      : chId === 4
+      ? [
+          { x: 28, z: 36, label: 'Light Sacred Diya I', color: '#fb923c' },
+          { x: 46, z: 54, label: 'Light Sacred Diya II', color: '#fb923c' },
+        ]
+      : [];
+
+  for (const sp of specs) {
+    const mesh = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.65, 0),
+      new THREE.MeshStandardMaterial({ color: sp.color, emissive: sp.color, emissiveIntensity: 1.4 })
+    );
+    mesh.position.set(sp.x, getWalkableGroundY(sp.x, sp.z) + 1.2, sp.z);
+    scene.add(mesh);
+    activeSeals.push({ mesh, x: sp.x, z: sp.z, collected: false, label: sp.label });
+  }
+}
+
+function allSealsDone(): boolean {
+  return activeSeals.every((s) => s.collected);
+}
+
 function updateObjectiveUI() {
-  const readyToTalk = !activeChapter.hasBattle || (currentWave >= TOTAL_WAVES && combat.allDefeated());
+  const readyToTalk = (!activeChapter.hasBattle || (currentWave >= TOTAL_WAVES && combat.allDefeated())) && allSealsDone();
   if (readyToTalk && activeChapter.battleObjectiveHi) {
     hudObjective.textContent = lang === 'hi' ? activeChapter.battleObjectiveHi : activeChapter.battleObjectiveEn!;
   } else if (activeChapter.hasBattle) {
+    const doneSeals = activeSeals.filter((s) => s.collected).length;
+    const sealTxt = activeSeals.length > 0 ? ` • Seals: ${doneSeals}/${activeSeals.length}` : '';
     const base = lang === 'hi' ? activeChapter.objectiveHi : activeChapter.objectiveEn;
-    hudObjective.textContent = `${base} (Wave ${currentWave}/${TOTAL_WAVES} • Enemies: ${combat.remainingCount()})`;
+    hudObjective.textContent = `${base} (Wave ${currentWave}/${TOTAL_WAVES} • Enemies: ${combat.remainingCount()}${sealTxt})`;
   } else {
     hudObjective.textContent = lang === 'hi' ? activeChapter.objectiveHi : activeChapter.objectiveEn;
   }
@@ -250,7 +298,6 @@ function launchChapter(idx: number) {
   dialogueActive = false;
   playerHp = 100;
   playerDead = false;
-  idleTimer = 0;
   currentWave = 1;
   skyTime.hour = activeChapter.startHour;
   hpFill.style.width = '100%';
@@ -271,6 +318,7 @@ function launchChapter(idx: number) {
   touchControls.setVisible(true);
 
   spawnChapterEnemies(activeChapter, 1);
+  spawnChapterSeals(activeChapter.id);
   updateObjectiveUI();
 
   const ty = getWalkableGroundY(activeChapter.target.x, activeChapter.target.z);
@@ -279,7 +327,15 @@ function launchChapter(idx: number) {
 
   updateCastVisibility(activeChapter.id);
 
-  tryPointerLock();
+  // Play chapter opening narration at the start of the chapter (never on idle)
+  if (activeChapter.id > 1) {
+    if (document.pointerLockElement) document.exitPointerLock();
+    cinematic.start([activeChapter.idleBeat], true, lang, () => {
+      tryPointerLock();
+    });
+  } else {
+    tryPointerLock();
+  }
 }
 
 function startWithPrologue(idx: number) {
@@ -365,8 +421,7 @@ document.getElementById('hud-story-btn')!.addEventListener('click', () => {
   if (cinematic.active || dialogueActive) return;
   if (document.pointerLockElement) document.exitPointerLock();
   cinematic.start([activeChapter.idleBeat], true, lang, () => {
-    idleTimer = 0;
-  });
+    });
 });
 document.getElementById('hud-menu-btn')!.addEventListener('click', () => {
   inGame = false;
@@ -426,8 +481,7 @@ renderer.domElement.addEventListener('touchmove', (e) => {
   for (let i = 0; i < e.changedTouches.length; i++) {
     const t = e.changedTouches[i];
     if (t.identifier === camTouchId) {
-      idleTimer = 0;
-      const dx = t.clientX - lastTouchPos.x;
+          const dx = t.clientX - lastTouchPos.x;
       const dy = t.clientY - lastTouchPos.y;
       lastTouchPos = { x: t.clientX, y: t.clientY };
       camYaw -= dx * 0.0055;
@@ -450,7 +504,6 @@ renderer.domElement.addEventListener('touchcancel', clearCamTouch);
 
 window.addEventListener('keydown', (e) => {
   if (!inGame) return;
-  idleTimer = 0;
 
   if (cinematic.active) {
     if (e.code === 'Space' || e.code === 'Escape') {
@@ -463,7 +516,16 @@ window.addEventListener('keydown', (e) => {
     timeBtn.textContent = skyTime.cyclePreset();
   }
   if (e.code === 'KeyE' && !dialogueActive) {
-    const canTalk = !activeChapter.hasBattle || combat.allDefeated();
+    // Check seal / totem interaction first
+    for (const s of activeSeals) {
+      if (!s.collected && Math.hypot(hero.pos.x - s.x, hero.pos.z - s.z) < 3.8) {
+        s.collected = true;
+        s.mesh.visible = false;
+        updateObjectiveUI();
+        return;
+      }
+    }
+    const canTalk = (!activeChapter.hasBattle || (currentWave >= TOTAL_WAVES && combat.allDefeated())) && allSealsDone();
     const d = Math.hypot(hero.pos.x - activeChapter.target.x, hero.pos.z - activeChapter.target.z);
     if (canTalk && d < 6.0) beginDialogue();
   }
@@ -481,7 +543,6 @@ window.addEventListener('keyup', (e) => keys.delete(e.code));
 
 renderer.domElement.addEventListener('mousedown', (e) => {
   if (!inGame) return;
-  idleTimer = 0;
   if (cinematic.active || dialogueActive) return;
 
   if (e.button === 0 && document.pointerLockElement === renderer.domElement) {
@@ -554,7 +615,6 @@ function animate(now: number) {
 
   if (inGame && !dialogueActive && !playerDead) {
     acc += dt;
-    let moved = false;
     while (acc >= FIXED_DT) {
       const kZ =
         (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) -
@@ -567,8 +627,6 @@ function animate(now: number) {
       const moveZ = kZ !== 0 ? kZ : touchControls.state.moveZ;
       const sprint = keys.has('ShiftLeft') || keys.has('ShiftRight') || touchControls.state.sprint;
       const jump = keys.has('Space') || touchControls.state.jump;
-
-      if (Math.abs(moveX) > 0.05 || Math.abs(moveZ) > 0.05 || jump) moved = true;
 
       hero.update(
         FIXED_DT,
@@ -595,17 +653,13 @@ function animate(now: number) {
       acc -= FIXED_DT;
     }
 
-    // Idle -> Cinematic Story Mode trigger (14 seconds idle)
-    if (moved) {
-      idleTimer = 0;
-    } else {
-      idleTimer += dt;
-      if (idleTimer > 14.0) {
-        idleTimer = 0;
-        if (document.pointerLockElement) document.exitPointerLock();
-        cinematic.start([activeChapter.idleBeat], true, lang, () => {
-          idleTimer = 0;
-        });
+    // Rotate seals & animate wildlife
+    for (const s of activeSeals) {
+      if (!s.collected) s.mesh.rotation.y += dt * 2.2;
+    }
+    for (const m of castMembers) {
+      if (m.group.visible && (m.id.startsWith('forest_deer') || m.id.startsWith('peacock'))) {
+        m.group.rotation.y += dt * 0.35;
       }
     }
 
@@ -616,9 +670,14 @@ function animate(now: number) {
 
     updateObjectiveUI();
 
-    const canTalk = !activeChapter.hasBattle || (currentWave >= TOTAL_WAVES && combat.allDefeated());
+    // Prompt for nearby Seal/Totem or Story NPC
+    const nearSeal = activeSeals.find((s) => !s.collected && Math.hypot(hero.pos.x - s.x, hero.pos.z - s.z) < 3.8);
+    const canTalk = (!activeChapter.hasBattle || (currentWave >= TOTAL_WAVES && combat.allDefeated())) && allSealsDone();
     const d = Math.hypot(hero.pos.x - activeChapter.target.x, hero.pos.z - activeChapter.target.z);
-    if (canTalk && d < 6.0) {
+    if (nearSeal) {
+      interactText.textContent = nearSeal.label;
+      interactPill.classList.remove('hidden');
+    } else if (canTalk && d < 6.0) {
       interactText.textContent =
         lang === 'hi' ? activeChapter.interactPromptHi : activeChapter.interactPromptEn;
       interactPill.classList.remove('hidden');

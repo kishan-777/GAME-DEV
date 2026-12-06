@@ -164,3 +164,31 @@ export function createJatayu(): { group: THREE.Group; leftWing: THREE.Mesh; righ
 
   return { group, leftWing, rightWing };
 }
+
+export function createPeacock(): THREE.Group {
+  const bird = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color: '#0369a1', roughness: 0.45 });
+  const fanMat = new THREE.MeshStandardMaterial({
+    color: '#059669',
+    emissive: '#065f46',
+    emissiveIntensity: 0.2,
+    roughness: 0.5,
+    side: THREE.DoubleSide,
+  });
+
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.35, 6, 8), bodyMat);
+  body.rotation.x = Math.PI / 2;
+  body.position.y = 0.45;
+  bird.add(body);
+
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.38, 6), bodyMat);
+  neck.position.set(0, 0.7, 0.22);
+  bird.add(neck);
+
+  const fan = new THREE.Mesh(new THREE.CircleGeometry(0.55, 10, 0, Math.PI), fanMat);
+  fan.position.set(0, 0.6, -0.25);
+  fan.rotation.x = -0.25;
+  bird.add(fan);
+
+  return bird;
+}

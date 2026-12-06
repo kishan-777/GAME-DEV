@@ -72,11 +72,21 @@ export function createMythicCharacter(options: {
   sash.rotation.set(0.4, 0.2, 0.55);
   group.add(sash);
 
-  // Sculpted Head
+  // Sculpted Head + Facial Details (Eyes, Tilak)
   const head = new THREE.Mesh(headGeo, skinMat);
   head.position.y = 1.72;
   head.castShadow = true;
   group.add(head);
+
+  const eyeMat = getMat('#0f172a', 0.3);
+  for (const ex of [-0.06, 0.06]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 6), eyeMat);
+    eye.position.set(ex, 1.74, 0.16);
+    group.add(eye);
+  }
+  const tilak = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.06, 0.02), getMat('#dc2626', 0.4));
+  tilak.position.set(0, 1.78, 0.17);
+  group.add(tilak);
 
   // Hair / Jata
   const hair = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 10), options.beard ? getMat('#d6d3d1', 0.8) : hairMat);
@@ -245,16 +255,16 @@ export class HeroController {
     const char =
       role === 'ravana'
         ? createMythicCharacter({
-            skin: '#b08968',
+            skin: '#c68b59',
             upper: '#1e1b4b',
             lower: '#eab308',
             crown: true,
             sword: true,
           })
         : createMythicCharacter({
-            skin: '#8b5e3c',
-            upper: '#f59e0b',
-            lower: '#ea580c',
+            skin: '#d4a373',
+            upper: '#ea580c',
+            lower: '#f59e0b',
             crown: true,
             bow: true,
           });

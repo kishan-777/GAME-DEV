@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createMythicCharacter, createGoldenDeer } from './characters';
-import { createWarBeast, createCelestialSteed, createJatayu } from './creatures';
+import { createWarBeast, createCelestialSteed, createJatayu, createPeacock } from './creatures';
 import { getWalkableGroundY } from './physics';
 import { getTerrainHeight } from '../world/terrain';
 
@@ -43,9 +43,18 @@ export function buildFilmCast(scene: THREE.Scene): {
   place('vibhishana', 'Vibhishana', createMythicCharacter({ skin: '#c29b70', upper: '#0f766e', lower: '#eab308', crown: true }).group, -52, -30, [1]);
   place('lanka_elephant', 'Gajaraja (War Elephant)', createWarBeast(), -40, -34, [1]);
 
-  // Ambient Forest Animals across Vanvaas / Chitrakoot / Panchavati
-  place('forest_deer_1', 'Forest Deer', createGoldenDeer(), -12, -34, [2, 3, 4, 5]);
-  place('forest_deer_2', 'Forest Deer', createGoldenDeer(), 26, 34, [3, 4, 5]);
+  // Ambient Forest Wildlife across Vanvaas / Chitrakoot / Panchavati
+  const deerCoords = [[-12, -34], [-22, -16], [18, 22], [26, 34], [52, 42], [-28, 30]];
+  deerCoords.forEach(([dx, dz], i) => {
+    place(`forest_deer_${i}`, 'Forest Deer', createGoldenDeer(), dx, dz, [2, 3, 4, 5]);
+  });
+
+  const peacockCoords = [[10, -56], [-18, -38], [28, 46], [48, 56]];
+  peacockCoords.forEach(([px, pz], i) => {
+    place(`peacock_${i}`, 'Peacock', createPeacock(), px, pz, [2, 3, 4, 5]);
+  });
+
+  place('jungle_elephant', 'Wild Forest Elephant', createWarBeast(), -26, 20, [2, 3, 4, 5]);
 
   // Adhyay 2 (Ayodhya -> Vangaman): Dasharatha, Kaikeyi, Manthara, Vashistha, Vishwamitra, Parashurama
   place('dasharatha', 'King Dasharatha', createMythicCharacter({ skin: '#d4a373', upper: '#b45309', lower: '#fef3c7', crown: true, beard: true }).group, -4, -80, [2]);

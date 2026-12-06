@@ -274,9 +274,9 @@ export class CombatSystem {
           if (e.swingTimer <= 0) e.limbs.rightArm.rotation.x = sw * 0.6;
         }
       } else if (dist <= e.attackRange && e.attackCooldown <= 0) {
-        e.attackCooldown = 1.35;
+        e.attackCooldown = 1.05;
         e.swingTimer = 0.3;
-        onPlayerHit(10);
+        onPlayerHit(16);
       }
 
       if (e.swingTimer > 0 && e.limbs) {

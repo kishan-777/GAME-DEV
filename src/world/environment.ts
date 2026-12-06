@@ -175,83 +175,134 @@ function buildPanchavatiKutia(scene: THREE.Scene, colliders: WorldColliders, x: 
 
 function buildSandstoneShrine(scene: THREE.Scene, colliders: WorldColliders, x: number, z: number) {
   const y = getTerrainHeight(x, z);
-  const stoneMat = new THREE.MeshStandardMaterial({ color: '#d97706', roughness: 0.72 });
+  const stoneMat = new THREE.MeshStandardMaterial({ color: '#d97706', roughness: 0.7 });
+  const darkStone = new THREE.MeshStandardMaterial({ color: '#92400e', roughness: 0.78 });
   const goldMat = new THREE.MeshStandardMaterial({ color: '#fbbf24', metalness: 0.85, roughness: 0.25 });
 
-  // Citadel Base Platform + Entrance Steps (+Z side)
+  // Grand Lanka / Chitrakoot Palace Courtyard & Outer Ramparts
+  const courtyard = new THREE.Mesh(new THREE.BoxGeometry(22, 0.35, 22), darkStone);
+  courtyard.position.set(x, y + 0.17, z);
+  courtyard.receiveShadow = true;
+  scene.add(courtyard);
+
+  // 4 Outer Palace Rampart Walls (with opening on +Z entrance)
+  const wallSpecs = [
+    { dx: 0, dz: -10.5, w: 22, d: 1.2 },
+    { dx: -10.5, dz: 0, w: 1.2, d: 22 },
+    { dx: 10.5, dz: 0, w: 1.2, d: 22 },
+    { dx: -6.5, dz: 10.5, w: 9, d: 1.2 },
+    { dx: 6.5, dz: 10.5, w: 9, d: 1.2 },
+  ];
+  for (const ws of wallSpecs) {
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(ws.w, 4.2, ws.d), stoneMat);
+    wall.position.set(x + ws.dx, y + 2.1, z + ws.dz);
+    wall.castShadow = true;
+    scene.add(wall);
+  }
+
+  // 4 Corner Watchtowers with Golden Domes
+  for (const tx of [-10.5, 10.5]) {
+    for (const tz of [-10.5, 10.5]) {
+      const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 2.0, 8.2, 10), stoneMat);
+      tower.position.set(x + tx, y + 4.1, z + tz);
+      tower.castShadow = true;
+      scene.add(tower);
+
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(1.8, 12, 10), goldMat);
+      dome.position.set(x + tx, y + 8.4, z + tz);
+      scene.add(dome);
+    }
+  }
+
+  // Inner Raised Citadel Platform + Steps
   const base = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.82, 7.2), stoneMat);
   base.position.set(x, y + 0.41, z);
   base.receiveShadow = true;
   scene.add(base);
 
-  const step = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.4, 1.2), stoneMat);
-  step.position.set(x, y + 0.2, z + 4.0);
+  const step = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.4, 1.4), stoneMat);
+  step.position.set(x, y + 0.2, z + 4.1);
   scene.add(step);
 
   for (const px of [-2.8, 2.8]) {
     for (const pz of [-2.8, 2.8]) {
-      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 4.4, 10), stoneMat);
-      pillar.position.set(x + px, y + 2.6, z + pz);
+      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 4.6, 10), goldMat);
+      pillar.position.set(x + px, y + 2.7, z + pz);
       pillar.castShadow = true;
       scene.add(pillar);
       colliders.cylinders.push({ x: x + px, z: z + pz, radius: 0.4 });
     }
   }
 
-  // Tiered Shikhara Roof + Golden Kalash Spire
-  const dome = new THREE.Mesh(new THREE.ConeGeometry(5.2, 2.8, 4), stoneMat);
-  dome.position.set(x, y + 6.2, z);
-  dome.rotation.y = Math.PI / 4;
-  dome.castShadow = true;
-  scene.add(dome);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(5.4, 3.0, 4), stoneMat);
+  roof.position.set(x, y + 6.4, z);
+  roof.rotation.y = Math.PI / 4;
+  roof.castShadow = true;
+  scene.add(roof);
 
-  const kalash = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.4, 8), goldMat);
-  kalash.position.set(x, y + 8.1, z);
+  const kalash = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.6, 8), goldMat);
+  kalash.position.set(x, y + 8.5, z);
   scene.add(kalash);
 
-  const diyaLight = new THREE.PointLight('#fde047', 16, 22, 1.5);
-  diyaLight.position.set(x, y + 2.4, z);
+  const diyaLight = new THREE.PointLight('#fde047', 18, 26, 1.5);
+  diyaLight.position.set(x, y + 2.6, z);
   scene.add(diyaLight);
 }
 
 function buildForestArch(scene: THREE.Scene, colliders: WorldColliders, x: number, z: number) {
   const y = getTerrainHeight(x, z);
-  const stoneMat = new THREE.MeshStandardMaterial({ color: '#b45309', roughness: 0.72 });
-  const wallMat = new THREE.MeshStandardMaterial({ color: '#92400e', roughness: 0.8 });
+  const stoneMat = new THREE.MeshStandardMaterial({ color: '#b45309', roughness: 0.7 });
+  const wallMat = new THREE.MeshStandardMaterial({ color: '#92400e', roughness: 0.78 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: '#fbbf24', metalness: 0.8, roughness: 0.3 });
 
-  // Gate Pillars + Flanking Ayodhya Fort Towers & Walls
-  for (const sx of [-4, 4]) {
-    const col = new THREE.Mesh(new THREE.BoxGeometry(1.5, 6.4, 1.5), stoneMat);
-    col.position.set(x + sx, y + 3.2, z);
-    col.castShadow = true;
-    scene.add(col);
-    colliders.boxes.push({
-      minX: x + sx - 0.8,
-      maxX: x + sx + 0.8,
-      minZ: z - 0.8,
-      maxZ: z + 0.8,
-      maxY: y + 6.5,
-    });
+  // Enclosed Ayodhya Palace Fort Complex (walls + towers + courtyard)
+  const fortSpecs = [
+    { dx: 0, dz: -18, w: 34, d: 1.6, h: 6.0 },
+    { dx: -17, dz: -9, w: 1.6, d: 18, h: 5.5 },
+    { dx: 17, dz: -9, w: 1.6, d: 18, h: 5.5 },
+    { dx: -11, dz: 0, w: 12, d: 1.6, h: 5.2 },
+    { dx: 11, dz: 0, w: 12, d: 1.6, h: 5.2 },
+  ];
+  for (const fs of fortSpecs) {
+    const w = new THREE.Mesh(new THREE.BoxGeometry(fs.w, fs.h, fs.d), wallMat);
+    w.position.set(x + fs.dx, y + fs.h * 0.5, z + fs.dz);
+    w.castShadow = true;
+    scene.add(w);
   }
 
-  for (const wx of [-12, 12]) {
-    const wall = new THREE.Mesh(new THREE.BoxGeometry(14, 4.6, 1.4), wallMat);
-    wall.position.set(x + wx, y + 2.3, z);
-    wall.castShadow = true;
-    scene.add(wall);
-
-    const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.9, 8.0, 10), stoneMat);
-    tower.position.set(x + wx * 1.45, y + 4.0, z);
+  for (const [tx, tz] of [[-17, 0], [17, 0], [-17, -18], [17, -18]]) {
+    const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 2.2, 9.5, 10), stoneMat);
+    tower.position.set(x + tx, y + 4.75, z + tz);
     tower.castShadow = true;
     scene.add(tower);
 
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(2.1, 2.4, 10), wallMat);
-    roof.position.set(x + wx * 1.45, y + 9.2, z);
-    scene.add(roof);
+    const spire = new THREE.Mesh(new THREE.ConeGeometry(2.4, 3.0, 10), goldMat);
+    spire.position.set(x + tx, y + 10.9, z + tz);
+    scene.add(spire);
   }
 
-  const lintel = new THREE.Mesh(new THREE.BoxGeometry(10.8, 1.4, 1.7), stoneMat);
-  lintel.position.set(x, y + 6.6, z);
+  // Grand Palace Gate
+  for (const sx of [-4, 4]) {
+    const col = new THREE.Mesh(new THREE.BoxGeometry(1.6, 6.8, 1.6), stoneMat);
+    col.position.set(x + sx, y + 3.4, z);
+    col.castShadow = true;
+    scene.add(col);
+    colliders.boxes.push({
+      minX: x + sx - 0.85,
+      maxX: x + sx + 0.85,
+      minZ: z - 0.85,
+      maxZ: z + 0.85,
+      maxY: y + 6.8,
+    });
+  }
+
+  const lintel = new THREE.Mesh(new THREE.BoxGeometry(11.2, 1.5, 1.8), stoneMat);
+  lintel.position.set(x, y + 7.0, z);
   lintel.castShadow = true;
   scene.add(lintel);
+
+  const gateCrown = new THREE.Mesh(new THREE.ConeGeometry(1.4, 2.2, 4), goldMat);
+  gateCrown.position.set(x, y + 8.8, z);
+  gateCrown.rotation.y = Math.PI / 4;
+  scene.add(gateCrown);
 }
