@@ -38,9 +38,14 @@ export function buildFilmCast(scene: THREE.Scene): {
   place('war_beast', 'Armored War Beast', createWarBeast(), -44, -22, [0]);
   place('celestial_steed', 'Celestial Winged Steed', createCelestialSteed(), -38, -26, [0], 1.5);
 
-  // Adhyay 1 (Lanka): Kubera, Vibhishana
+  // Adhyay 1 (Lanka): Kubera, Vibhishana & Royal War Elephant
   place('kubera', 'Kubera', createMythicCharacter({ skin: '#d4a373', upper: '#1e293b', lower: '#eab308', crown: true }).group, -48, -28, [1]);
   place('vibhishana', 'Vibhishana', createMythicCharacter({ skin: '#c29b70', upper: '#0f766e', lower: '#eab308', crown: true }).group, -52, -30, [1]);
+  place('lanka_elephant', 'Gajaraja (War Elephant)', createWarBeast(), -40, -34, [1]);
+
+  // Ambient Forest Animals across Vanvaas / Chitrakoot / Panchavati
+  place('forest_deer_1', 'Forest Deer', createGoldenDeer(), -12, -34, [2, 3, 4, 5]);
+  place('forest_deer_2', 'Forest Deer', createGoldenDeer(), 26, 34, [3, 4, 5]);
 
   // Adhyay 2 (Ayodhya -> Vangaman): Dasharatha, Kaikeyi, Manthara, Vashistha, Vishwamitra, Parashurama
   place('dasharatha', 'King Dasharatha', createMythicCharacter({ skin: '#d4a373', upper: '#b45309', lower: '#fef3c7', crown: true, beard: true }).group, -4, -80, [2]);

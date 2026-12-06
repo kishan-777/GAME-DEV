@@ -126,9 +126,10 @@ let inGame = false;
 let dialogueActive = false;
 let lineIdx = 0;
 let playerHp = 100;
+let playerDead = false;
 let idleTimer = 0;
 let currentWave = 1;
-const TOTAL_WAVES = 2;
+const TOTAL_WAVES = 3;
 
 let camYaw = Math.PI;
 let camPitch = 0.28;
@@ -208,17 +209,17 @@ function spawnChapterEnemies(ch: ChapterDef, wave = 1) {
       );
     }
   } else if (ch.id === 3) {
-    if (wave === 1) {
+    if (wave < 3) {
       for (const [dx, dz] of [[-7, 5], [7, 5], [-4, 10], [4, 10]]) {
         const rak = createMythicCharacter({ skin: '#3f3f46', upper: '#365314', lower: '#18181b', sword: true });
-        combat.spawnEnemy(`scout_${dx}`, 'Forest Rakshasa', rak.group, ch.target.x + dx, ch.target.z + dz, 75, 3.8, rak.limbs);
+        combat.spawnEnemy(`scout_${wave}_${dx}`, 'Forest Rakshasa', rak.group, ch.target.x + dx, ch.target.z + dz, 75, 3.8, rak.limbs);
       }
     } else {
       const giant = createForestGiant();
-      combat.spawnEnemy('viradha', 'Viradha (Boss)', giant, ch.target.x + 8, ch.target.z + 6, 190, 3.2);
+      combat.spawnEnemy('viradha', 'Viradha (Boss)', giant, ch.target.x + 8, ch.target.z + 6, 210, 3.2);
       for (const [dx, dz] of [[-6, 8], [6, 10]]) {
         const rak = createMythicCharacter({ skin: '#3f3f46', upper: '#7f1d1d', lower: '#18181b', sword: true });
-        combat.spawnEnemy(`w2_rak_${dx}`, 'Rakshasa Guard', rak.group, ch.target.x + dx, ch.target.z + dz, 80, 3.8, rak.limbs);
+        combat.spawnEnemy(`w3_rak_${dx}`, 'Rakshasa Guard', rak.group, ch.target.x + dx, ch.target.z + dz, 85, 3.8, rak.limbs);
       }
     }
   } else if (ch.id === 4) {
@@ -248,9 +249,12 @@ function launchChapter(idx: number) {
   inGame = true;
   dialogueActive = false;
   playerHp = 100;
+  playerDead = false;
   idleTimer = 0;
   currentWave = 1;
+  skyTime.hour = activeChapter.startHour;
   hpFill.style.width = '100%';
+  document.getElementById('next-chapter-btn')!.classList.remove('hidden');
   audioPlayer.stop();
 
   titleScreen.classList.add('hidden');
@@ -348,6 +352,14 @@ document.getElementById('hud-lang-btn')!.addEventListener('click', () => {
 const timeBtn = document.getElementById('hud-time-btn')!;
 timeBtn.addEventListener('click', () => {
   timeBtn.textContent = skyTime.cyclePreset();
+});
+const fsBtn = document.getElementById('hud-fullscreen-btn')!;
+fsBtn.addEventListener('click', () => {
+  if (!document.fullscreenElement) {
+    void document.documentElement.requestFullscreen?.().catch(() => {});
+  } else {
+    void document.exitFullscreen?.().catch(() => {});
+  }
 });
 document.getElementById('hud-story-btn')!.addEventListener('click', () => {
   if (cinematic.active || dialogueActive) return;
@@ -540,7 +552,7 @@ function animate(now: number) {
     return;
   }
 
-  if (inGame && !dialogueActive) {
+  if (inGame && !dialogueActive && !playerDead) {
     acc += dt;
     let moved = false;
     while (acc >= FIXED_DT) {
@@ -566,8 +578,18 @@ function animate(now: number) {
       );
 
       combat.update(FIXED_DT, hero.pos, (dmg) => {
-        playerHp = Math.max(15, playerHp - dmg);
+        if (playerDead) return;
+        playerHp = Math.max(0, playerHp - dmg);
         hpFill.style.width = `${playerHp}%`;
+        if (playerHp <= 0) {
+          playerDead = true;
+          if (document.pointerLockElement) document.exitPointerLock();
+          document.getElementById('end-chapter-name')!.textContent = 'DEFEATED IN BATTLE';
+          document.getElementById('end-chapter-desc')!.textContent =
+            'Your warrior has fallen. Gather your strength and replay the Adhyay!';
+          document.getElementById('next-chapter-btn')!.classList.add('hidden');
+          chapterEndModal.classList.remove('hidden');
+        }
       });
 
       acc -= FIXED_DT;

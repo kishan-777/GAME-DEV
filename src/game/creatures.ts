@@ -1,36 +1,59 @@
 import * as THREE from 'three';
 
 export function createWarBeast(): THREE.Group {
-  const beast = new THREE.Group();
-  const armorMat = new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.75, roughness: 0.35 });
-  const skinMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.8 });
-  const hornMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.35 });
+  // Armored Royal War Elephant (Gajaraja)
+  const elephant = new THREE.Group();
+  const skinMat = new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.85 });
+  const armorMat = new THREE.MeshStandardMaterial({ color: '#b45309', metalness: 0.75, roughness: 0.3 });
+  const ivoryMat = new THREE.MeshStandardMaterial({ color: '#fef3c7', roughness: 0.3 });
 
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.95, 1.8, 6, 12), armorMat);
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(1.05, 1.9, 8, 14), skinMat);
   body.rotation.x = Math.PI / 2;
-  body.position.y = 1.45;
+  body.position.y = 1.65;
   body.castShadow = true;
-  beast.add(body);
+  elephant.add(body);
 
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.7, 10, 10), skinMat);
-  head.position.set(0, 1.55, 1.75);
-  head.scale.set(0.9, 0.85, 1.25);
-  beast.add(head);
+  // Royal Golden Howdah / Saddle Blanket
+  const saddle = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.5, 1.8), armorMat);
+  saddle.position.set(0, 2.45, -0.1);
+  elephant.add(saddle);
 
-  const horn = new THREE.Mesh(new THREE.ConeGeometry(0.2, 1.1, 8), hornMat);
-  horn.position.set(0, 2.05, 2.45);
-  horn.rotation.x = Math.PI / 4;
-  beast.add(horn);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.78, 12, 12), skinMat);
+  head.position.set(0, 2.05, 1.65);
+  elephant.add(head);
 
-  const legGeo = new THREE.CylinderGeometry(0.24, 0.2, 1.1, 8);
+  // Ears
+  for (const ex of [-0.78, 0.78]) {
+    const ear = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.12, 10), skinMat);
+    ear.rotation.z = Math.PI / 2;
+    ear.rotation.y = ex < 0 ? 0.35 : -0.35;
+    ear.position.set(ex, 2.1, 1.45);
+    elephant.add(ear);
+  }
+
+  // Curved Trunk
+  const trunk = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 1.25, 6, 10), skinMat);
+  trunk.position.set(0, 1.35, 2.35);
+  trunk.rotation.x = -0.35;
+  elephant.add(trunk);
+
+  // Twin Ivory Tusks
+  for (const tx of [-0.32, 0.32]) {
+    const tusk = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.95, 8), ivoryMat);
+    tusk.position.set(tx, 1.65, 2.35);
+    tusk.rotation.x = Math.PI / 2.6;
+    elephant.add(tusk);
+  }
+
+  const legGeo = new THREE.CylinderGeometry(0.28, 0.25, 1.35, 8);
   for (const lx of [-0.68, 0.68]) {
     for (const lz of [-0.95, 0.95]) {
       const leg = new THREE.Mesh(legGeo, skinMat);
-      leg.position.set(lx, 0.55, lz);
-      beast.add(leg);
+      leg.position.set(lx, 0.68, lz);
+      elephant.add(leg);
     }
   }
-  return beast;
+  return elephant;
 }
 
 export function createCelestialSteed(): THREE.Group {

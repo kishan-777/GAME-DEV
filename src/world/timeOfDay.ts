@@ -15,7 +15,7 @@ const _cB = new THREE.Color();
 
 export class SkyTimeSystem {
   public hour = 17.6; // Start in surreal Golden Hour
-  private speed = 0.025;
+  private speed = 0.12; // Natural visible Day -> Evening -> Night cycle
   private scene: THREE.Scene;
   private hemi: THREE.HemisphereLight;
   private dirLight: THREE.DirectionalLight;

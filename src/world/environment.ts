@@ -175,41 +175,54 @@ function buildPanchavatiKutia(scene: THREE.Scene, colliders: WorldColliders, x: 
 
 function buildSandstoneShrine(scene: THREE.Scene, colliders: WorldColliders, x: number, z: number) {
   const y = getTerrainHeight(x, z);
-  const stoneMat = new THREE.MeshStandardMaterial({ color: '#d97706', roughness: 0.75 });
+  const stoneMat = new THREE.MeshStandardMaterial({ color: '#d97706', roughness: 0.72 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: '#fbbf24', metalness: 0.85, roughness: 0.25 });
 
-  const base = new THREE.Mesh(new THREE.BoxGeometry(7, 0.8, 7), stoneMat);
-  base.position.set(x, y + 0.4, z);
+  // Citadel Base Platform + Entrance Steps (+Z side)
+  const base = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.82, 7.2), stoneMat);
+  base.position.set(x, y + 0.41, z);
   base.receiveShadow = true;
   scene.add(base);
 
-  for (const px of [-2.5, 2.5]) {
-    for (const pz of [-2.5, 2.5]) {
-      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 4.2, 10), stoneMat);
-      pillar.position.set(x + px, y + 2.5, z + pz);
+  const step = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.4, 1.2), stoneMat);
+  step.position.set(x, y + 0.2, z + 4.0);
+  scene.add(step);
+
+  for (const px of [-2.8, 2.8]) {
+    for (const pz of [-2.8, 2.8]) {
+      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 4.4, 10), stoneMat);
+      pillar.position.set(x + px, y + 2.6, z + pz);
       pillar.castShadow = true;
       scene.add(pillar);
       colliders.cylinders.push({ x: x + px, z: z + pz, radius: 0.4 });
     }
   }
 
-  const dome = new THREE.Mesh(new THREE.ConeGeometry(4.6, 2.6, 4), stoneMat);
-  dome.position.set(x, y + 5.8, z);
+  // Tiered Shikhara Roof + Golden Kalash Spire
+  const dome = new THREE.Mesh(new THREE.ConeGeometry(5.2, 2.8, 4), stoneMat);
+  dome.position.set(x, y + 6.2, z);
   dome.rotation.y = Math.PI / 4;
   dome.castShadow = true;
   scene.add(dome);
 
-  const diyaLight = new THREE.PointLight('#fde047', 16, 20, 1.5);
-  diyaLight.position.set(x, y + 2.0, z);
+  const kalash = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.4, 8), goldMat);
+  kalash.position.set(x, y + 8.1, z);
+  scene.add(kalash);
+
+  const diyaLight = new THREE.PointLight('#fde047', 16, 22, 1.5);
+  diyaLight.position.set(x, y + 2.4, z);
   scene.add(diyaLight);
 }
 
 function buildForestArch(scene: THREE.Scene, colliders: WorldColliders, x: number, z: number) {
   const y = getTerrainHeight(x, z);
-  const stoneMat = new THREE.MeshStandardMaterial({ color: '#b45309', roughness: 0.7 });
+  const stoneMat = new THREE.MeshStandardMaterial({ color: '#b45309', roughness: 0.72 });
+  const wallMat = new THREE.MeshStandardMaterial({ color: '#92400e', roughness: 0.8 });
 
+  // Gate Pillars + Flanking Ayodhya Fort Towers & Walls
   for (const sx of [-4, 4]) {
-    const col = new THREE.Mesh(new THREE.BoxGeometry(1.4, 6.2, 1.4), stoneMat);
-    col.position.set(x + sx, y + 3.1, z);
+    const col = new THREE.Mesh(new THREE.BoxGeometry(1.5, 6.4, 1.5), stoneMat);
+    col.position.set(x + sx, y + 3.2, z);
     col.castShadow = true;
     scene.add(col);
     colliders.boxes.push({
@@ -221,8 +234,24 @@ function buildForestArch(scene: THREE.Scene, colliders: WorldColliders, x: numbe
     });
   }
 
-  const lintel = new THREE.Mesh(new THREE.BoxGeometry(10.5, 1.3, 1.6), stoneMat);
-  lintel.position.set(x, y + 6.4, z);
+  for (const wx of [-12, 12]) {
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(14, 4.6, 1.4), wallMat);
+    wall.position.set(x + wx, y + 2.3, z);
+    wall.castShadow = true;
+    scene.add(wall);
+
+    const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.9, 8.0, 10), stoneMat);
+    tower.position.set(x + wx * 1.45, y + 4.0, z);
+    tower.castShadow = true;
+    scene.add(tower);
+
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(2.1, 2.4, 10), wallMat);
+    roof.position.set(x + wx * 1.45, y + 9.2, z);
+    scene.add(roof);
+  }
+
+  const lintel = new THREE.Mesh(new THREE.BoxGeometry(10.8, 1.4, 1.7), stoneMat);
+  lintel.position.set(x, y + 6.6, z);
   lintel.castShadow = true;
   scene.add(lintel);
 }

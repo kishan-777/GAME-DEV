@@ -10,6 +10,10 @@ export function getWalkableGroundY(x: number, z: number): number {
   if (Math.abs(x) < 2.7 && Math.abs(z - bridgeZ) < 11.2) {
     return Math.max(terrainY, 0.54);
   }
+  // Chitrakoot / Lanka Citadel Sandstone Platform (-48, -28), size 7x7, top at +0.82
+  if (Math.abs(x + 48) <= 3.6 && Math.abs(z + 28) <= 3.6) {
+    return terrainY + 0.82;
+  }
   return terrainY;
 }
 
