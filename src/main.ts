@@ -1,89 +1,15 @@
 import './styles.css';
-import * as THREE from 'three';
-import { buildTerrain, getTerrainHeight } from './world/terrain';
-import { buildSacredEnvironment } from './world/environment';
-import {
-  HeroController,
-  createMythicCharacter,
-} from './game/characters';
-import { createForestGiant } from './game/creatures';
-import { buildFilmCast } from './game/castRegistry';
-import { CombatSystem } from './game/combat';
-import { getWalkableGroundY } from './game/physics';
+import { Engine2D } from './game/engine2d';
+import { SoundEngine } from './audio/soundEngine';
 import { CHAPTERS, PROLOGUE_BEATS, type ChapterDef, type Lang } from './story/chapters';
-import { FilmAudioPlayer } from './story/audioPlayer';
 import { CinematicDirector } from './story/cinematic';
 import { TouchControls } from './ui/touchControls';
 
-const root = document.getElementById('canvas-root')!;
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
-root.appendChild(renderer.domElement);
+const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
+const sound = new SoundEngine();
+const engine = new Engine2D(canvas, sound);
+const cinematic = new CinematicDirector(sound);
 
-const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.2, 400);
-
-const { waterMesh } = buildTerrain(scene);
-const { colliders, particles } = buildSacredEnvironment(scene);
-
-// Protagonist & Combat
-const hero = new HeroController(scene, -24, -28);
-const combat = new CombatSystem(scene);
-const audioPlayer = new FilmAudioPlayer();
-const cinematic = new CinematicDirector(audioPlayer);
-
-const touchControls = new TouchControls({
-  onAttack: () => {
-    if (!inGame || dialogueActive || cinematic.active) return;
-    idleTimer = 0;
-    combat.triggerAttack(activeChapter.weapon, hero.pos, hero.yaw);
-  },
-  onInteract: () => {
-    if (!inGame || dialogueActive || cinematic.active) return;
-    idleTimer = 0;
-    const canTalk = !activeChapter.hasBattle || combat.allDefeated();
-    const d = Math.hypot(hero.pos.x - activeChapter.target.x, hero.pos.z - activeChapter.target.z);
-    if (canTalk && d < 6.0) beginDialogue();
-  },
-});
-
-// Story Companions & Full Film Cast Registry
-const { members: castMembers, goldenDeer, jatayu } = buildFilmCast(scene);
-
-function updateCastVisibility(chapterId: number) {
-  for (const m of castMembers) {
-    m.group.visible = m.chapters.includes(chapterId);
-  }
-  const lak = castMembers.find((m) => m.id === 'lakshmana');
-  if (lak) {
-    if (chapterId === 2) {
-      lak.group.position.set(1.5, getWalkableGroundY(1.5, -72), -72);
-    } else {
-      lak.group.position.set(39, getWalkableGroundY(39, 44), 44);
-    }
-  }
-  goldenDeer.visible = chapterId === 5;
-  jatayu.group.visible = chapterId === 5;
-}
-
-// Sacred Golden Waypoint Beacon
-const beacon = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.85, 0.85, 22, 16, 1, true),
-  new THREE.MeshBasicMaterial({
-    color: '#fbbf24',
-    transparent: true,
-    opacity: 0.28,
-    side: THREE.DoubleSide,
-  })
-);
-scene.add(beacon);
-
-// UI Elements
 const titleScreen = document.getElementById('title-screen')!;
 const hud = document.getElementById('hud')!;
 const chapterListEl = document.getElementById('chapter-list')!;
@@ -101,30 +27,43 @@ const chapterEndModal = document.getElementById('chapter-end-modal')!;
 const endChapterName = document.getElementById('end-chapter-name')!;
 const endChapterDesc = document.getElementById('end-chapter-desc')!;
 
-// Game State
 let lang: Lang = 'hi';
 let selectedChapterIdx = 0;
 let activeChapter: ChapterDef = CHAPTERS[0];
 let inGame = false;
 let dialogueActive = false;
 let lineIdx = 0;
-let playerHp = 100;
 let idleTimer = 0;
-
-let camYaw = Math.PI;
-let camPitch = 0.28;
-let isDragging = false;
-const currentCamPos = new THREE.Vector3(0, 12, -94);
 const keys = new Set<string>();
 
-function tryPointerLock() {
-  try {
-    const res = renderer.domElement.requestPointerLock?.() as unknown as Promise<void> | undefined;
-    if (res && typeof res.catch === 'function') res.catch(() => {});
-  } catch {
-    // Ignore pointer lock errors
-  }
-}
+const touchControls = new TouchControls({
+  onAttack: () => {
+    sound.unlock();
+    if (!inGame || dialogueActive || cinematic.active) return;
+    idleTimer = 0;
+    engine.triggerAttack();
+  },
+  onJump: () => {
+    sound.unlock();
+    if (!inGame || dialogueActive || cinematic.active) return;
+    idleTimer = 0;
+    engine.triggerJump();
+  },
+  onDodge: () => {
+    sound.unlock();
+    if (!inGame || dialogueActive || cinematic.active) return;
+    idleTimer = 0;
+    engine.triggerDodge();
+  },
+  onInteract: () => {
+    sound.unlock();
+    if (!inGame || dialogueActive || cinematic.active) return;
+    idleTimer = 0;
+    if (engine.allEnemiesDefeated() && Math.abs(engine.player.x - activeChapter.targetX) < 120) {
+      beginDialogue();
+    }
+  },
+});
 
 function renderChapterCards() {
   chapterListEl.innerHTML = '';
@@ -141,8 +80,7 @@ function renderChapterCards() {
 }
 
 function updateObjectiveUI() {
-  const readyToTalk = !activeChapter.hasBattle || combat.allDefeated();
-  if (readyToTalk && activeChapter.battleObjectiveHi) {
+  if (engine.allEnemiesDefeated() && activeChapter.battleObjectiveHi) {
     hudObjective.textContent = lang === 'hi' ? activeChapter.battleObjectiveHi : activeChapter.battleObjectiveEn!;
   } else {
     hudObjective.textContent = lang === 'hi' ? activeChapter.objectiveHi : activeChapter.objectiveEn;
@@ -159,68 +97,56 @@ function setLanguage(next: Lang) {
   }
 }
 
-function spawnChapterEnemies(ch: ChapterDef) {
-  combat.clearEnemies();
-  if (ch.id === 1) {
-    // Kubera's Lanka Guards
-    for (const [dx, dz] of [[-4, 6], [4, 6], [0, 10]]) {
-      const guard = createMythicCharacter({ skin: '#c29b70', upper: '#334155', lower: '#1e293b', crown: true });
-      combat.spawnEnemy(`guard_${dx}`, 'Lanka Guard', guard.group, ch.target.x + dx, ch.target.z + dz, 65, 3.4);
-    }
-  } else if (ch.id === 3) {
-    // Forest Giant Viradha
-    const giant = createForestGiant();
-    combat.spawnEnemy('viradha', 'Viradha', giant, ch.target.x + 8, ch.target.z + 6, 130, 3.0);
-  } else if (ch.id === 4) {
-    // Khara-Dushana Rakshasa Scouts
-    for (const [dx, dz] of [[-6, -8], [6, -10]]) {
-      const rak = createMythicCharacter({ skin: '#3f3f46', upper: '#7f1d1d', lower: '#18181b' });
-      combat.spawnEnemy(`rak_${dx}`, 'Rakshasa Warrior', rak.group, ch.target.x + dx, ch.target.z + dz, 75, 3.8);
-    }
-  }
-}
-
 function launchChapter(idx: number) {
   selectedChapterIdx = idx;
   activeChapter = CHAPTERS[idx];
   inGame = true;
   dialogueActive = false;
-  playerHp = 100;
   idleTimer = 0;
-  hpFill.style.width = '100%';
-  audioPlayer.stop();
+  sound.stopFilmAudio();
 
   titleScreen.classList.add('hidden');
   chapterEndModal.classList.add('hidden');
   captionBox.classList.add('hidden');
   hud.classList.remove('hidden');
 
-  hero.setRole(activeChapter.heroRole);
-  hero.teleport(activeChapter.spawn.x, activeChapter.spawn.z);
+  engine.setupScene({
+    biome: activeChapter.biome,
+    role: activeChapter.heroRole,
+    weapon: activeChapter.weapon,
+    spawnX: activeChapter.spawnX,
+    targetX: activeChapter.targetX,
+    npcs: activeChapter.npcs,
+    enemies: activeChapter.enemies,
+  });
+
+  hpFill.style.width = '100%';
   hudChapterTitle.textContent = activeChapter.titleHi;
   weaponPill.textContent = activeChapter.weaponLabel;
-  document.getElementById('touch-attack-btn')!.textContent =
-    activeChapter.weapon === 'sword' ? '⚔️' : '🏹';
+  document.getElementById('touch-attack-btn')!.textContent = activeChapter.weapon === 'sword' ? '⚔️' : '🏹';
   touchControls.setVisible(true);
-
-  spawnChapterEnemies(activeChapter);
   updateObjectiveUI();
-
-  const ty = getWalkableGroundY(activeChapter.target.x, activeChapter.target.z);
-  beacon.position.set(activeChapter.target.x, ty + 11, activeChapter.target.z);
-  beacon.visible = true;
-
-  updateCastVisibility(activeChapter.id);
-
-  tryPointerLock();
 }
 
 function startWithPrologue(idx: number) {
   titleScreen.classList.add('hidden');
   hud.classList.add('hidden');
+  touchControls.setVisible(false);
   inGame = true;
-  updateCastVisibility(0);
-  if (document.pointerLockElement) document.exitPointerLock();
+
+  engine.setupScene({
+    biome: 'cosmic',
+    role: 'ravana',
+    weapon: 'sword',
+    spawnX: 300,
+    targetX: 900,
+    npcs: [
+      { id: 'vash', role: 'vashistha', name: 'Lord Brahma', x: 760, y: 0, facing: -1 },
+      { id: 'beast', role: 'war_beast', name: 'War Beast', x: 460, y: 0, facing: 1 },
+      { id: 'kub', role: 'kubera', name: 'Indra Dev', x: 580, y: 0, facing: -1 },
+    ],
+    enemies: [],
+  });
 
   cinematic.start(PROLOGUE_BEATS, false, lang, () => {
     launchChapter(idx);
@@ -232,22 +158,24 @@ async function showCurrentLine() {
   captionSpeaker.textContent = lang === 'hi' ? line.speakerHi : line.speakerEn;
   captionLine.textContent = lang === 'hi' ? line.textHi : line.textEn;
 
-  const played = await audioPlayer.playClip(line.audioFile);
+  sound.playDivineChime();
+  const played = await sound.playFilmClip(line.audioFile);
   audioStatus.textContent = played
     ? '🔊 Film Audio Playing'
-    : `📝 Caption Mode (${line.audioFile ?? ''})`;
+    : '🔊 Epic SFX & Caption Mode';
 }
 
 function beginDialogue() {
   dialogueActive = true;
   lineIdx = 0;
-  if (document.pointerLockElement) document.exitPointerLock();
+  touchControls.setVisible(false);
   captionBox.classList.remove('hidden');
   interactPill.classList.add('hidden');
   void showCurrentLine();
 }
 
 function advanceDialogue() {
+  sound.unlock();
   if (cinematic.active) {
     cinematic.advance(lang);
     return;
@@ -257,9 +185,9 @@ function advanceDialogue() {
     void showCurrentLine();
   } else {
     dialogueActive = false;
-    audioPlayer.stop();
+    sound.stopFilmAudio();
     captionBox.classList.add('hidden');
-    beacon.visible = false;
+    engine.showBeacon = false;
 
     endChapterName.textContent = activeChapter.titleHi;
     endChapterDesc.textContent = lang === 'hi' ? activeChapter.completionHi : activeChapter.completionEn;
@@ -270,36 +198,48 @@ function advanceDialogue() {
   }
 }
 
-// Event Listeners
+// UI Events
 document.getElementById('lang-hi-btn')!.addEventListener('click', () => setLanguage('hi'));
 document.getElementById('lang-en-btn')!.addEventListener('click', () => setLanguage('en'));
-document.getElementById('hud-lang-btn')!.addEventListener('click', () => {
-  setLanguage(lang === 'hi' ? 'en' : 'hi');
+document.getElementById('hud-lang-btn')!.addEventListener('click', () => setLanguage(lang === 'hi' ? 'en' : 'hi'));
+
+document.getElementById('hud-audio-btn')!.addEventListener('click', () => {
+  sound.unlock();
+  const muted = sound.toggleMute();
+  document.getElementById('hud-audio-btn')!.textContent = muted ? '🔇 Muted' : '🔊 Sound';
 });
+
 document.getElementById('hud-story-btn')!.addEventListener('click', () => {
+  sound.unlock();
   if (cinematic.active || dialogueActive) return;
-  if (document.pointerLockElement) document.exitPointerLock();
+  touchControls.setVisible(false);
   cinematic.start([activeChapter.idleBeat], true, lang, () => {
     idleTimer = 0;
+    touchControls.setVisible(true);
   });
 });
+
 document.getElementById('hud-menu-btn')!.addEventListener('click', () => {
   inGame = false;
   cinematic.stop();
-  audioPlayer.stop();
-  if (document.pointerLockElement) document.exitPointerLock();
+  sound.stopFilmAudio();
+  touchControls.setVisible(false);
   hud.classList.add('hidden');
   titleScreen.classList.remove('hidden');
   renderChapterCards();
 });
+
 document.getElementById('begin-btn')!.addEventListener('click', () => {
+  sound.unlock();
   if (selectedChapterIdx === 0) {
     startWithPrologue(0);
   } else {
     launchChapter(selectedChapterIdx);
   }
 });
+
 document.getElementById('caption-next-btn')!.addEventListener('click', advanceDialogue);
+
 document.getElementById('next-chapter-btn')!.addEventListener('click', () => {
   if (selectedChapterIdx < CHAPTERS.length - 1) {
     launchChapter(selectedChapterIdx + 1);
@@ -313,222 +253,106 @@ document.getElementById('next-chapter-btn')!.addEventListener('click', () => {
 });
 
 window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  engine.resize();
   touchControls.setVisible(inGame && !dialogueActive && !cinematic.active);
 });
 
-// Touch camera orbit on 3D canvas
-let camTouchId: number | null = null;
-let lastTouchPos = { x: 0, y: 0 };
-
-renderer.domElement.addEventListener('touchstart', (e) => {
-  if (!inGame || dialogueActive || cinematic.active) return;
-  if (camTouchId === null && e.changedTouches.length > 0) {
-    const t = e.changedTouches[0];
-    camTouchId = t.identifier;
-    lastTouchPos = { x: t.clientX, y: t.clientY };
-  }
-}, { passive: true });
-
-renderer.domElement.addEventListener('touchmove', (e) => {
-  if (camTouchId === null || !inGame || dialogueActive || cinematic.active) return;
-  for (let i = 0; i < e.changedTouches.length; i++) {
-    const t = e.changedTouches[i];
-    if (t.identifier === camTouchId) {
-      idleTimer = 0;
-      const dx = t.clientX - lastTouchPos.x;
-      const dy = t.clientY - lastTouchPos.y;
-      lastTouchPos = { x: t.clientX, y: t.clientY };
-      camYaw -= dx * 0.0055;
-      camPitch = Math.max(0.08, Math.min(1.0, camPitch + dy * 0.0045));
-      break;
-    }
-  }
-}, { passive: true });
-
-const clearCamTouch = (e: TouchEvent) => {
-  for (let i = 0; i < e.changedTouches.length; i++) {
-    if (e.changedTouches[i].identifier === camTouchId) {
-      camTouchId = null;
-      break;
-    }
-  }
-};
-renderer.domElement.addEventListener('touchend', clearCamTouch);
-renderer.domElement.addEventListener('touchcancel', clearCamTouch);
-
 window.addEventListener('keydown', (e) => {
   if (!inGame) return;
+  sound.unlock();
   idleTimer = 0;
 
   if (cinematic.active) {
-    if (e.code === 'Space' || e.code === 'Escape') {
-      cinematic.stop();
-    }
+    if (e.code === 'Space' || e.code === 'Escape') cinematic.stop();
     return;
   }
 
-  if (e.code === 'KeyE' && !dialogueActive) {
-    const canTalk = !activeChapter.hasBattle || combat.allDefeated();
-    const d = Math.hypot(hero.pos.x - activeChapter.target.x, hero.pos.z - activeChapter.target.z);
-    if (canTalk && d < 6.0) beginDialogue();
+  if (dialogueActive) {
+    if (e.code === 'Space' || e.code === 'Enter') advanceDialogue();
+    return;
   }
-  if (e.code === 'KeyF' && !dialogueActive) {
-    combat.triggerAttack(activeChapter.weapon, hero.pos, hero.yaw);
+
+  if (e.code === 'KeyW' || e.code === 'ArrowUp' || e.code === 'Space') {
+    if (!keys.has(e.code)) engine.triggerJump();
+  } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+    if (!keys.has(e.code)) engine.triggerDodge();
+  } else if (e.code === 'KeyF' || e.code === 'KeyJ') {
+    engine.triggerAttack();
+  } else if (e.code === 'KeyE') {
+    if (engine.allEnemiesDefeated() && Math.abs(engine.player.x - activeChapter.targetX) < 120) {
+      beginDialogue();
+    }
   }
   keys.add(e.code);
 });
 
 window.addEventListener('keyup', (e) => keys.delete(e.code));
 
-renderer.domElement.addEventListener('mousedown', (e) => {
-  if (!inGame) return;
-  idleTimer = 0;
-  if (cinematic.active || dialogueActive) return;
-
-  if (e.button === 0 && document.pointerLockElement === renderer.domElement) {
-    combat.triggerAttack(activeChapter.weapon, hero.pos, hero.yaw);
-  }
-  isDragging = true;
-  if (document.pointerLockElement !== renderer.domElement) tryPointerLock();
-});
-
-window.addEventListener('mouseup', () => {
-  isDragging = false;
-});
-
-window.addEventListener('mousemove', (e) => {
+canvas.addEventListener('mousedown', () => {
   if (!inGame || dialogueActive || cinematic.active) return;
-  if (document.pointerLockElement === renderer.domElement || isDragging) {
-    camYaw -= e.movementX * 0.0032;
-    camPitch = Math.max(0.08, Math.min(1.0, camPitch + e.movementY * 0.0026));
-  }
+  sound.unlock();
+  idleTimer = 0;
+  engine.triggerAttack();
 });
 
 renderChapterCards();
 
-// Fixed-timestep loop
+// Fixed-timestep 60 FPS Game Loop
 let last = performance.now();
 let acc = 0;
 const FIXED_DT = 1 / 60;
 
-function animate(now: number) {
-  requestAnimationFrame(animate);
+function loop(now: number) {
+  requestAnimationFrame(loop);
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
 
-  waterMesh.position.y = -0.55 + Math.sin(now * 0.0018) * 0.05;
-  particles.rotation.y += dt * 0.025;
-
-  if (goldenDeer.visible) {
-    goldenDeer.position.y = getTerrainHeight(64, 54) + Math.abs(Math.sin(now * 0.004)) * 0.45;
-    goldenDeer.rotation.y += dt * 0.6;
-  }
-
-  if (jatayu.group.visible) {
-    const flap = Math.sin(now * 0.006) * 0.45;
-    jatayu.leftWing.rotation.z = flap;
-    jatayu.rightWing.rotation.z = -flap;
-    jatayu.group.position.x = 64 + Math.cos(now * 0.0008) * 8;
-    jatayu.group.position.z = 54 + Math.sin(now * 0.0008) * 8;
-    jatayu.group.rotation.y = -now * 0.0008;
-  }
-
-  if (beacon.visible) beacon.rotation.y += dt * 1.4;
-
-  // Cinematic Story Mode camera override
   if (cinematic.active) {
-    const camState = cinematic.update(dt, lang);
-    if (camState) {
-      currentCamPos.lerp(
-        new THREE.Vector3(camState.camPos.x, camState.camPos.y, camState.camPos.z),
-        Math.min(1, dt * 4)
-      );
-      camera.position.copy(currentCamPos);
-      camera.lookAt(camState.lookAt.x, camState.lookAt.y, camState.lookAt.z);
-    }
-    renderer.render(scene, camera);
+    const panX = cinematic.update(dt, lang);
+    engine.time += dt;
+    engine.render(panX);
     return;
   }
 
   if (inGame && !dialogueActive) {
-    acc += dt;
-    let moved = false;
-    while (acc >= FIXED_DT) {
-      const kZ =
-        (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) -
-        (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0);
-      const kX =
-        (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) -
-        (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
+    const kDir =
+      (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) -
+      (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
+    const moveDir = kDir !== 0 ? kDir : touchControls.state.moveX;
 
-      const moveX = kX !== 0 ? kX : touchControls.state.moveX;
-      const moveZ = kZ !== 0 ? kZ : touchControls.state.moveZ;
-      const sprint = keys.has('ShiftLeft') || keys.has('ShiftRight') || touchControls.state.sprint;
-      const jump = keys.has('Space') || touchControls.state.jump;
-
-      if (Math.abs(moveX) > 0.05 || Math.abs(moveZ) > 0.05 || jump) moved = true;
-
-      hero.update(
-        FIXED_DT,
-        { moveX, moveZ, sprint, jump },
-        camYaw,
-        colliders
-      );
-
-      combat.update(FIXED_DT, hero.pos, (dmg) => {
-        playerHp = Math.max(15, playerHp - dmg);
-        hpFill.style.width = `${playerHp}%`;
-      });
-
-      acc -= FIXED_DT;
-    }
-
-    // Idle -> Cinematic Story Mode trigger (14 seconds idle)
-    if (moved) {
+    if (Math.abs(moveDir) > 0.08) {
       idleTimer = 0;
     } else {
       idleTimer += dt;
       if (idleTimer > 14.0) {
         idleTimer = 0;
-        if (document.pointerLockElement) document.exitPointerLock();
+        touchControls.setVisible(false);
         cinematic.start([activeChapter.idleBeat], true, lang, () => {
           idleTimer = 0;
+          touchControls.setVisible(true);
         });
       }
     }
 
-    updateObjectiveUI();
+    acc += dt;
+    while (acc >= FIXED_DT) {
+      engine.update(FIXED_DT, moveDir, (hp) => {
+        hpFill.style.width = `${hp}%`;
+      });
+      acc -= FIXED_DT;
+    }
 
-    const canTalk = !activeChapter.hasBattle || combat.allDefeated();
-    const d = Math.hypot(hero.pos.x - activeChapter.target.x, hero.pos.z - activeChapter.target.z);
-    if (canTalk && d < 6.0) {
-      interactText.textContent =
-        lang === 'hi' ? activeChapter.interactPromptHi : activeChapter.interactPromptEn;
+    updateObjectiveUI();
+    const canTalk = engine.allEnemiesDefeated() && Math.abs(engine.player.x - activeChapter.targetX) < 120;
+    if (canTalk) {
+      interactText.textContent = lang === 'hi' ? activeChapter.interactPromptHi : activeChapter.interactPromptEn;
       interactPill.classList.remove('hidden');
     } else {
       interactPill.classList.add('hidden');
     }
   }
 
-  // Smooth third-person camera
-  const lookAt = new THREE.Vector3(hero.pos.x, hero.pos.y + 1.65, hero.pos.z);
-  const dist = 5.4;
-  const desired = new THREE.Vector3(
-    lookAt.x + Math.sin(camYaw) * Math.cos(camPitch) * dist,
-    lookAt.y + Math.sin(camPitch) * dist,
-    lookAt.z + Math.cos(camYaw) * Math.cos(camPitch) * dist
-  );
-  const groundAtCam = getWalkableGroundY(desired.x, desired.z) + 0.6;
-  if (desired.y < groundAtCam) desired.y = groundAtCam;
-
-  currentCamPos.lerp(desired, Math.min(1, dt * 12));
-  camera.position.copy(currentCamPos);
-  camera.lookAt(lookAt);
-
-  renderer.render(scene, camera);
+  engine.render();
 }
 
-requestAnimationFrame(animate);
+requestAnimationFrame(loop);

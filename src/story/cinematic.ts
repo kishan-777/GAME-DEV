@@ -1,14 +1,13 @@
 import type { DialogueLine, Lang } from './chapters';
-import { FilmAudioPlayer } from './audioPlayer';
+import { SoundEngine } from '../audio/soundEngine';
 
 export interface StoryBeat {
   bannerTitle: string;
   bannerSub: string;
   line: DialogueLine;
   durationSec: number;
-  camFocus: { x: number; y: number; z: number };
-  camRadius: number;
-  camHeight: number;
+  panStartX: number;
+  panEndX: number;
 }
 
 export class CinematicDirector {
@@ -18,7 +17,7 @@ export class CinematicDirector {
   private beatIdx = 0;
   private beatTimer = 0;
   private onComplete: (() => void) | null = null;
-  private audio: FilmAudioPlayer;
+  private sound: SoundEngine;
 
   private barTop = document.getElementById('cinema-bar-top')!;
   private barBottom = document.getElementById('cinema-bar-bottom')!;
@@ -31,8 +30,8 @@ export class CinematicDirector {
   private captionLine = document.getElementById('caption-line')!;
   private audioStatus = document.getElementById('audio-status')!;
 
-  constructor(audio: FilmAudioPlayer) {
-    this.audio = audio;
+  constructor(sound: SoundEngine) {
+    this.sound = sound;
   }
 
   start(beats: StoryBeat[], isIdleVignette: boolean, lang: Lang, onComplete: () => void) {
@@ -53,7 +52,7 @@ export class CinematicDirector {
   stop() {
     if (!this.active) return;
     this.active = false;
-    this.audio.stop();
+    this.sound.stopFilmAudio();
     this.barTop.classList.remove('open');
     this.barBottom.classList.remove('open');
     this.bannerEl.classList.add('hidden');
@@ -75,10 +74,11 @@ export class CinematicDirector {
     this.captionSpeaker.textContent = lang === 'hi' ? b.line.speakerHi : b.line.speakerEn;
     this.captionLine.textContent = lang === 'hi' ? b.line.textHi : b.line.textEn;
 
-    void this.audio.playClip(b.line.audioFile).then((played) => {
+    this.sound.playDivineChime();
+    void this.sound.playFilmClip(b.line.audioFile).then((played) => {
       this.audioStatus.textContent = played
-        ? '🔊 Film Audio Active'
-        : '🎬 Cinematic Story Mode';
+        ? '🔊 Film Audio Playing'
+        : '🔊 Epic SFX & Caption Mode';
     });
   }
 
@@ -93,26 +93,15 @@ export class CinematicDirector {
     }
   }
 
-  update(dt: number, lang: Lang): {
-    camPos: { x: number; y: number; z: number };
-    lookAt: { x: number; y: number; z: number };
-  } | null {
-    if (!this.active || this.beats.length === 0) return null;
+  update(dt: number, lang: Lang): number | undefined {
+    if (!this.active || this.beats.length === 0) return undefined;
     const b = this.beats[this.beatIdx];
     this.beatTimer += dt;
     if (this.beatTimer >= b.durationSec) {
       this.advance(lang);
-      if (!this.active) return null;
+      if (!this.active) return undefined;
     }
-
-    const angle = this.beatTimer * 0.28 + this.beatIdx * 1.4;
-    return {
-      camPos: {
-        x: b.camFocus.x + Math.sin(angle) * b.camRadius,
-        y: b.camFocus.y + b.camHeight,
-        z: b.camFocus.z + Math.cos(angle) * b.camRadius,
-      },
-      lookAt: b.camFocus,
-    };
+    const t = Math.min(1, this.beatTimer / b.durationSec);
+    return b.panStartX + (b.panEndX - b.panStartX) * t;
   }
 }

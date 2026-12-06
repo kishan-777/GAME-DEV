@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>The Epic Ramayana Gatha — Vanvaas to Sita Haran</title>
+  <title>The Epic Ramayana Gatha — 2D Cinematic Action</title>
 </head>
 <body>
-  <div id="canvas-root"></div>
+  <canvas id="game-canvas"></canvas>
 
-  <!-- Title / Chapter Entry Overlay -->
+  <!-- Title / Adhyay Selection Overlay -->
   <div id="title-screen" class="overlay">
     <div class="sacred-card">
-      <div class="sanskrit-tag">|| INSPIRED BY THE TIMELESS EPIC ||</div>
+      <div class="sanskrit-tag">|| 2D CINEMATIC ACTION-ADVENTURE ||</div>
       <h1>The Epic Ramayana Gatha</h1>
       <p class="subtitle">
-        A seamless 3D journey from Ayodhya se Vangaman to Panchavati Kutia and Sita Haran.
+        Fluid Prince of Persia-inspired combat &amp; acrobatics across Golden Lanka, Ayodhya, Dandakaranya, and Panchavati.
       </p>
 
       <div class="lang-row">
@@ -26,12 +26,11 @@
       <div class="chapter-select" id="chapter-list"></div>
 
       <div class="controls-strip">
-        <span><kbd>WASD</kbd> Move</span>
-        <span><kbd>Shift</kbd> Sprint</span>
-        <span><kbd>Space</kbd> Jump</span>
-        <span><kbd>Click / F</kbd> Attack / Bow</span>
+        <span><kbd>A/D</kbd> Run</span>
+        <span><kbd>W / Space</kbd> Jump / Double-Jump</span>
+        <span><kbd>Shift</kbd> Dodge Roll</span>
+        <span><kbd>Click / F</kbd> Combo / Bow</span>
         <span><kbd>E</kbd> Interact</span>
-        <span><kbd>Mouse</kbd> Camera</span>
       </div>
 
       <button id="begin-btn" class="gold-btn">ENTER THE EPIC (PROLOGUE → LANKA)</button>
@@ -60,9 +59,10 @@
     </div>
 
     <div class="hud-top-right">
-      <button id="hud-story-btn" class="hud-btn">🎬 Story Mode</button>
+      <button id="hud-audio-btn" class="hud-btn" title="Mute / Unmute">🔊 Sound</button>
+      <button id="hud-story-btn" class="hud-btn">🎬 Story</button>
       <button id="hud-lang-btn" class="hud-btn">Hindi / EN</button>
-      <button id="hud-menu-btn" class="hud-btn">Adhyay Menu</button>
+      <button id="hud-menu-btn" class="hud-btn">Adhyays</button>
     </div>
 
     <!-- Interaction Prompt -->
@@ -77,6 +77,7 @@
       </div>
       <div class="touch-actions">
         <button id="touch-interact-btn" class="touch-btn interact">🗣️ Talk</button>
+        <button id="touch-dodge-btn" class="touch-btn">💨</button>
         <button id="touch-jump-btn" class="touch-btn">⬆️</button>
         <button id="touch-attack-btn" class="touch-btn attack">⚔️</button>
       </div>
@@ -93,7 +94,7 @@
     </div>
   </div>
 
-  <!-- Cinematic Caption / Dialogue Bar (outside #hud so it shows during Prologue & Story Mode) -->
+  <!-- Cinematic Caption / Dialogue Bar -->
   <div id="caption-box" class="caption-box hidden" style="z-index: 42;">
     <div id="caption-speaker" class="caption-speaker">Shri Rama</div>
     <div id="caption-line" class="caption-line">...</div>
