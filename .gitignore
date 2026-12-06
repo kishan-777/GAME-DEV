@@ -1,0 +1,7 @@
+node_modules
+dist
+.DS_Store
+# Keep local copyrighted film audio out of public git commits
+public/audio/film/
+*.mp4
+*.mkv

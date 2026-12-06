@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>The Epic Ramayana Gatha — Vanvaas to Sita Haran</title>
+</head>
+<body>
+  <div id="canvas-root"></div>
+
+  <!-- Title / Chapter Entry Overlay -->
+  <div id="title-screen" class="overlay">
+    <div class="sacred-card">
+      <div class="sanskrit-tag">|| INSPIRED BY THE TIMELESS EPIC ||</div>
+      <h1>The Epic Ramayana Gatha</h1>
+      <p class="subtitle">
+        A seamless 3D journey from Ayodhya se Vangaman to Panchavati Kutia and Sita Haran.
+      </p>
+
+      <div class="lang-row">
+        <span>Dialogue Captions:</span>
+        <button id="lang-hi-btn" class="pill-btn active">Hindi (Hinglish)</button>
+        <button id="lang-en-btn" class="pill-btn">English</button>
+      </div>
+
+      <div class="chapter-select" id="chapter-list"></div>
+
+      <div class="controls-strip">
+        <span><kbd>WASD</kbd> Move</span>
+        <span><kbd>Shift</kbd> Sprint</span>
+        <span><kbd>Space</kbd> Jump</span>
+        <span><kbd>Click / F</kbd> Attack / Bow</span>
+        <span><kbd>E</kbd> Interact</span>
+        <span><kbd>Mouse</kbd> Camera</span>
+      </div>
+
+      <button id="begin-btn" class="gold-btn">ENTER THE EPIC (PROLOGUE → LANKA)</button>
+    </div>
+  </div>
+
+  <!-- Widescreen Cinematic Letterbox & Banner -->
+  <div id="cinema-bar-top" class="cinema-bar top"></div>
+  <div id="cinema-bar-bottom" class="cinema-bar bottom"></div>
+  <div id="cinema-banner" class="cinema-banner hidden">
+    <div id="cinema-title" class="cinema-title">BRAHMA • VISHNU • MAHESH</div>
+    <div id="cinema-sub" class="cinema-sub">Cosmic Creation &amp; The First War</div>
+  </div>
+
+  <!-- In-Game HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-top-left">
+      <div class="chapter-banner">
+        <div id="hud-chapter-title" class="chapter-title">Adhyay 1: Ravana Tapasya aur Lanka Vijay</div>
+        <div id="hud-objective" class="objective-text">...</div>
+      </div>
+      <div class="combat-bar">
+        <div class="hp-wrap"><span>HP</span><div class="hp-track"><div id="hp-fill" class="hp-fill"></div></div></div>
+        <div id="weapon-pill" class="weapon-pill">⚔️ Chandrahasa Sword</div>
+      </div>
+    </div>
+
+    <div class="hud-top-right">
+      <button id="hud-story-btn" class="hud-btn">🎬 Story Mode</button>
+      <button id="hud-lang-btn" class="hud-btn">Hindi / EN</button>
+      <button id="hud-menu-btn" class="hud-btn">Adhyay Menu</button>
+    </div>
+
+    <!-- Interaction Prompt -->
+    <div id="interact-pill" class="interact-pill hidden">
+      <kbd>E</kbd> <span id="interact-text">Speak</span>
+    </div>
+
+    <!-- Mobile / Tablet Virtual Touch Controls -->
+    <div id="touch-controls" class="touch-controls hidden">
+      <div id="joy-zone" class="joy-zone">
+        <div id="joy-knob" class="joy-knob"></div>
+      </div>
+      <div class="touch-actions">
+        <button id="touch-interact-btn" class="touch-btn interact">🗣️ Talk</button>
+        <button id="touch-jump-btn" class="touch-btn">⬆️</button>
+        <button id="touch-attack-btn" class="touch-btn attack">⚔️</button>
+      </div>
+    </div>
+
+    <!-- Chapter Complete Banner -->
+    <div id="chapter-end-modal" class="overlay hidden">
+      <div class="sacred-card">
+        <div class="sanskrit-tag">ADHYAY COMPLETE</div>
+        <h2 id="end-chapter-name">Adhyay Complete</h2>
+        <p id="end-chapter-desc" class="subtitle"></p>
+        <button id="next-chapter-btn" class="gold-btn">Next Adhyay</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cinematic Caption / Dialogue Bar (outside #hud so it shows during Prologue & Story Mode) -->
+  <div id="caption-box" class="caption-box hidden" style="z-index: 42;">
+    <div id="caption-speaker" class="caption-speaker">Shri Rama</div>
+    <div id="caption-line" class="caption-line">...</div>
+    <div class="caption-footer">
+      <span id="audio-status" class="audio-status"></span>
+      <button id="caption-next-btn" class="next-btn">Next ▸</button>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
