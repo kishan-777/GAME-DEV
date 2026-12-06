@@ -155,14 +155,19 @@ function startWithPrologue(idx: number) {
 
 async function showCurrentLine() {
   const line = activeChapter.lines[lineIdx];
-  captionSpeaker.textContent = lang === 'hi' ? line.speakerHi : line.speakerEn;
-  captionLine.textContent = lang === 'hi' ? line.textHi : line.textEn;
+  const speaker = lang === 'hi' ? line.speakerHi : line.speakerEn;
+  const text = lang === 'hi' ? line.textHi : line.textEn;
+  captionSpeaker.textContent = speaker;
+  captionLine.textContent = text;
 
   sound.playDivineChime();
   const played = await sound.playFilmClip(line.audioFile);
-  audioStatus.textContent = played
-    ? '🔊 Film Audio Playing'
-    : '🔊 Epic SFX & Caption Mode';
+  if (played) {
+    audioStatus.textContent = '🔊 Film Audio Playing';
+  } else {
+    sound.speakDialogue(text, speaker, lang);
+    audioStatus.textContent = '🗣️ Voice & Caption Mode';
+  }
 }
 
 function beginDialogue() {

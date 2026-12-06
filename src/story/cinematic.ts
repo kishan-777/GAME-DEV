@@ -71,14 +71,19 @@ export class CinematicDirector {
     this.bannerSub.textContent = b.bannerSub;
     this.bannerEl.classList.remove('hidden');
 
-    this.captionSpeaker.textContent = lang === 'hi' ? b.line.speakerHi : b.line.speakerEn;
-    this.captionLine.textContent = lang === 'hi' ? b.line.textHi : b.line.textEn;
+    const speaker = lang === 'hi' ? b.line.speakerHi : b.line.speakerEn;
+    const text = lang === 'hi' ? b.line.textHi : b.line.textEn;
+    this.captionSpeaker.textContent = speaker;
+    this.captionLine.textContent = text;
 
     this.sound.playDivineChime();
     void this.sound.playFilmClip(b.line.audioFile).then((played) => {
-      this.audioStatus.textContent = played
-        ? '🔊 Film Audio Playing'
-        : '🔊 Epic SFX & Caption Mode';
+      if (played) {
+        this.audioStatus.textContent = '🔊 Film Audio Playing';
+      } else {
+        this.sound.speakDialogue(text, speaker, lang);
+        this.audioStatus.textContent = '🗣️ Voice & Caption Mode';
+      }
     });
   }
 
