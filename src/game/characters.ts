@@ -217,6 +217,8 @@ export class HeroController {
   public group: THREE.Group;
   private limbs: CharacterLimbs;
   private walkTime = 0;
+  private attackTimer = 0;
+  private comboStep = 1;
   private scene: THREE.Scene;
   private currentRole: 'ravana' | 'rama' = 'rama';
 
@@ -261,6 +263,16 @@ export class HeroController {
     this.group.position.copy(this.pos);
     this.group.rotation.y = this.yaw;
     this.scene.add(this.group);
+  }
+
+  triggerAttackAnim(combo = 1) {
+    this.attackTimer = 0.34;
+    this.comboStep = combo;
+  }
+
+  triggerDash() {
+    this.vel.x += Math.sin(this.yaw) * 14;
+    this.vel.z += Math.cos(this.yaw) * 14;
   }
 
   teleport(x: number, z: number) {
@@ -327,12 +339,28 @@ export class HeroController {
       this.limbs.leftLeg.rotation.x = s;
       this.limbs.rightLeg.rotation.x = -s;
       this.limbs.leftArm.rotation.x = -s * 0.7;
-      this.limbs.rightArm.rotation.x = s * 0.7;
+      if (this.attackTimer <= 0) this.limbs.rightArm.rotation.x = s * 0.7;
     } else {
       this.limbs.leftLeg.rotation.x *= 0.82;
       this.limbs.rightLeg.rotation.x *= 0.82;
       this.limbs.leftArm.rotation.x *= 0.82;
-      this.limbs.rightArm.rotation.x *= 0.82;
+      if (this.attackTimer <= 0) this.limbs.rightArm.rotation.x *= 0.82;
+    }
+
+    if (this.attackTimer > 0) {
+      this.attackTimer -= dt;
+      const p = 1 - this.attackTimer / 0.34;
+      if (this.currentRole === 'ravana') {
+        const swing = -2.2 + p * 3.4;
+        this.limbs.rightArm.rotation.x = swing;
+        this.limbs.rightArm.rotation.z = this.comboStep === 2 ? -0.6 : 0.35;
+        this.limbs.leftArm.rotation.x = -0.6;
+      } else {
+        this.limbs.leftArm.rotation.x = -1.45;
+        this.limbs.rightArm.rotation.x = -1.35 + p * 0.45;
+      }
+    } else {
+      this.limbs.rightArm.rotation.z *= 0.8;
     }
 
     this.group.position.copy(this.pos);

@@ -112,6 +112,8 @@ let dialogueActive = false;
 let lineIdx = 0;
 let playerHp = 100;
 let idleTimer = 0;
+let currentWave = 1;
+const TOTAL_WAVES = 2;
 
 let camYaw = Math.PI;
 let camPitch = 0.28;
@@ -143,9 +145,12 @@ function renderChapterCards() {
 }
 
 function updateObjectiveUI() {
-  const readyToTalk = !activeChapter.hasBattle || combat.allDefeated();
+  const readyToTalk = !activeChapter.hasBattle || (currentWave >= TOTAL_WAVES && combat.allDefeated());
   if (readyToTalk && activeChapter.battleObjectiveHi) {
     hudObjective.textContent = lang === 'hi' ? activeChapter.battleObjectiveHi : activeChapter.battleObjectiveEn!;
+  } else if (activeChapter.hasBattle) {
+    const base = lang === 'hi' ? activeChapter.objectiveHi : activeChapter.objectiveEn;
+    hudObjective.textContent = `${base} (Wave ${currentWave}/${TOTAL_WAVES} • Enemies: ${combat.remainingCount()})`;
   } else {
     hudObjective.textContent = lang === 'hi' ? activeChapter.objectiveHi : activeChapter.objectiveEn;
   }
@@ -161,23 +166,63 @@ function setLanguage(next: Lang) {
   }
 }
 
-function spawnChapterEnemies(ch: ChapterDef) {
+function spawnChapterEnemies(ch: ChapterDef, wave = 1) {
   combat.clearEnemies();
   if (ch.id === 1) {
-    // Kubera's Lanka Guards
-    for (const [dx, dz] of [[-4, 6], [4, 6], [0, 10]]) {
-      const guard = createMythicCharacter({ skin: '#c29b70', upper: '#334155', lower: '#1e293b', crown: true });
-      combat.spawnEnemy(`guard_${dx}`, 'Lanka Guard', guard.group, ch.target.x + dx, ch.target.z + dz, 65, 3.4);
+    const coords =
+      wave === 1
+        ? [[-6, 6], [6, 6], [-3, 11], [4, 11]]
+        : [[-8, 4], [8, 4], [-5, 10], [5, 10], [0, 13]];
+    for (const [dx, dz] of coords) {
+      const guard = createMythicCharacter({
+        skin: '#c29b70',
+        upper: wave === 2 ? '#7f1d1d' : '#334155',
+        lower: '#1e293b',
+        crown: true,
+        sword: true,
+      });
+      combat.spawnEnemy(
+        `guard_${wave}_${dx}_${dz}`,
+        wave === 2 ? 'Royal Yaksha Guard' : 'Lanka Guard',
+        guard.group,
+        ch.target.x + dx,
+        ch.target.z + dz,
+        wave === 2 ? 90 : 65,
+        3.6,
+        guard.limbs
+      );
     }
   } else if (ch.id === 3) {
-    // Forest Giant Viradha
-    const giant = createForestGiant();
-    combat.spawnEnemy('viradha', 'Viradha', giant, ch.target.x + 8, ch.target.z + 6, 130, 3.0);
+    if (wave === 1) {
+      for (const [dx, dz] of [[-7, 5], [7, 5], [-4, 10], [4, 10]]) {
+        const rak = createMythicCharacter({ skin: '#3f3f46', upper: '#365314', lower: '#18181b', sword: true });
+        combat.spawnEnemy(`scout_${dx}`, 'Forest Rakshasa', rak.group, ch.target.x + dx, ch.target.z + dz, 75, 3.8, rak.limbs);
+      }
+    } else {
+      const giant = createForestGiant();
+      combat.spawnEnemy('viradha', 'Viradha (Boss)', giant, ch.target.x + 8, ch.target.z + 6, 190, 3.2);
+      for (const [dx, dz] of [[-6, 8], [6, 10]]) {
+        const rak = createMythicCharacter({ skin: '#3f3f46', upper: '#7f1d1d', lower: '#18181b', sword: true });
+        combat.spawnEnemy(`w2_rak_${dx}`, 'Rakshasa Guard', rak.group, ch.target.x + dx, ch.target.z + dz, 80, 3.8, rak.limbs);
+      }
+    }
   } else if (ch.id === 4) {
-    // Khara-Dushana Rakshasa Scouts
-    for (const [dx, dz] of [[-6, -8], [6, -10]]) {
-      const rak = createMythicCharacter({ skin: '#3f3f46', upper: '#7f1d1d', lower: '#18181b' });
-      combat.spawnEnemy(`rak_${dx}`, 'Rakshasa Warrior', rak.group, ch.target.x + dx, ch.target.z + dz, 75, 3.8);
+    const coords =
+      wave === 1
+        ? [[-8, -6], [8, -6], [-4, -12], [4, -12]]
+        : [[-10, -5], [10, -5], [-5, -11], [5, -11], [0, -14]];
+    for (const [dx, dz] of coords) {
+      const rak = createMythicCharacter({ skin: '#3f3f46', upper: '#7f1d1d', lower: '#18181b', sword: true });
+      combat.spawnEnemy(
+        `rak_${wave}_${dx}_${dz}`,
+        wave === 2 ? 'Khara-Dushana Legion' : 'Rakshasa Vanguard',
+        rak.group,
+        ch.target.x + dx,
+        ch.target.z + dz,
+        wave === 2 ? 95 : 75,
+        4.0,
+        rak.limbs
+      );
     }
   }
 }
@@ -189,6 +234,7 @@ function launchChapter(idx: number) {
   dialogueActive = false;
   playerHp = 100;
   idleTimer = 0;
+  currentWave = 1;
   hpFill.style.width = '100%';
   audioPlayer.stop();
 
@@ -205,7 +251,7 @@ function launchChapter(idx: number) {
     activeChapter.weapon === 'sword' ? '⚔️' : '🏹';
   touchControls.setVisible(true);
 
-  spawnChapterEnemies(activeChapter);
+  spawnChapterEnemies(activeChapter, 1);
   updateObjectiveUI();
 
   const ty = getWalkableGroundY(activeChapter.target.x, activeChapter.target.z);
@@ -311,6 +357,9 @@ document.getElementById('begin-btn')!.addEventListener('click', () => {
   }
 });
 document.getElementById('caption-next-btn')!.addEventListener('click', advanceDialogue);
+document.getElementById('replay-chapter-btn')!.addEventListener('click', () => {
+  launchChapter(selectedChapterIdx);
+});
 document.getElementById('next-chapter-btn')!.addEventListener('click', () => {
   if (selectedChapterIdx < CHAPTERS.length - 1) {
     launchChapter(selectedChapterIdx + 1);
@@ -390,7 +439,11 @@ window.addEventListener('keydown', (e) => {
     if (canTalk && d < 6.0) beginDialogue();
   }
   if (e.code === 'KeyF' && !dialogueActive) {
-    combat.triggerAttack(activeChapter.weapon, hero.pos, hero.yaw);
+    const step = combat.triggerAttack(activeChapter.weapon, hero.pos, hero.yaw);
+    if (step > 0) hero.triggerAttackAnim(step);
+  }
+  if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !keys.has(e.code) && !dialogueActive) {
+    hero.triggerDash();
   }
   keys.add(e.code);
 });
@@ -403,7 +456,8 @@ renderer.domElement.addEventListener('mousedown', (e) => {
   if (cinematic.active || dialogueActive) return;
 
   if (e.button === 0 && document.pointerLockElement === renderer.domElement) {
-    combat.triggerAttack(activeChapter.weapon, hero.pos, hero.yaw);
+    const step = combat.triggerAttack(activeChapter.weapon, hero.pos, hero.yaw);
+    if (step > 0) hero.triggerAttackAnim(step);
   }
   isDragging = true;
   if (document.pointerLockElement !== renderer.domElement) tryPointerLock();
@@ -516,9 +570,14 @@ function animate(now: number) {
       }
     }
 
+    if (activeChapter.hasBattle && combat.allDefeated() && currentWave < TOTAL_WAVES) {
+      currentWave++;
+      spawnChapterEnemies(activeChapter, currentWave);
+    }
+
     updateObjectiveUI();
 
-    const canTalk = !activeChapter.hasBattle || combat.allDefeated();
+    const canTalk = !activeChapter.hasBattle || (currentWave >= TOTAL_WAVES && combat.allDefeated());
     const d = Math.hypot(hero.pos.x - activeChapter.target.x, hero.pos.z - activeChapter.target.z);
     if (canTalk && d < 6.0) {
       interactText.textContent =
