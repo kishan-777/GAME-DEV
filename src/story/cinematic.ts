@@ -91,10 +91,11 @@ export class CinematicDirector {
       }
     };
 
-    void this.audio.playClip(b.line.audioFile, markDone).then((played) => {
+    const voiceUrl = lang === 'hi' ? b.line.voiceHi : b.line.voiceEn;
+    void this.audio.playClip(voiceUrl || b.line.audioFile, markDone).then((played) => {
       if (!this.active || this.beatIdx !== currentBeat) return;
       if (played) {
-        this.audioStatus.textContent = '🔊 Film Audio Playing';
+        this.audioStatus.textContent = '🔊 Neural Voice Active';
       } else {
         this.audio.speakDialogue(text, speaker, lang, markDone);
         this.audioStatus.textContent = '🗣️ Voice & Caption Mode';

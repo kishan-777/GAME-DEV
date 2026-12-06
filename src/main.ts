@@ -1,5 +1,9 @@
 import './styles.css';
 import * as THREE from 'three';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { buildTerrain, getTerrainHeight } from './world/terrain';
 import { buildSacredEnvironment } from './world/environment';
 import { SkyTimeSystem } from './world/timeOfDay';
@@ -28,6 +32,17 @@ root.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.2, 400);
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloomPass = new UnrealBloomPass(
+  new THREE.Vector2(window.innerWidth, window.innerHeight),
+  0.42, // strength
+  0.55, // radius
+  0.82  // threshold
+);
+composer.addPass(bloomPass);
+composer.addPass(new OutputPass());
 
 const { waterMesh } = buildTerrain(scene);
 const { colliders, particles, hemi, sun } = buildSacredEnvironment(scene);
@@ -282,9 +297,10 @@ async function showCurrentLine() {
   captionSpeaker.textContent = speaker;
   captionLine.textContent = text;
 
-  const played = await audioPlayer.playClip(line.audioFile);
+  const voiceUrl = lang === 'hi' ? line.voiceHi : line.voiceEn;
+  const played = await audioPlayer.playClip(voiceUrl || line.audioFile);
   if (played) {
-    audioStatus.textContent = '🔊 Film Audio Playing';
+    audioStatus.textContent = '🔊 Neural Voice Playing';
   } else {
     audioPlayer.speakDialogue(text, speaker, lang);
     audioStatus.textContent = '🗣️ Voice & Caption Mode';
@@ -376,6 +392,7 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  composer.setSize(window.innerWidth, window.innerHeight);
   touchControls.setVisible(inGame && !dialogueActive && !cinematic.active);
 });
 
@@ -519,7 +536,7 @@ function animate(now: number) {
       camera.position.copy(currentCamPos);
       camera.lookAt(camState.lookAt.x, camState.lookAt.y, camState.lookAt.z);
     }
-    renderer.render(scene, camera);
+    composer.render();
     return;
   }
 
@@ -604,7 +621,7 @@ function animate(now: number) {
   camera.position.copy(currentCamPos);
   camera.lookAt(lookAt);
 
-  renderer.render(scene, camera);
+  composer.render();
 }
 
 requestAnimationFrame(animate);

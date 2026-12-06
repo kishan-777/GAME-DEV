@@ -8,6 +8,8 @@ export interface DialogueLine {
   speakerEn: string;
   textHi: string;
   textEn: string;
+  voiceHi?: string;
+  voiceEn?: string;
   audioFile?: string;
 }
 
@@ -46,6 +48,8 @@ export const PROLOGUE_BEATS: StoryBeat[] = [
       speakerEn: 'Narrator',
       textHi: 'Brahmand ke aarambh mein Brahma ne srishti rachi, Vishnu ne palan kiya, aur Mahesh ne santulan banaya — kintu Devasur Sangram ne swarg ko hila diya.',
       textEn: 'At the dawn of the cosmos, Brahma created, Vishnu sustained, and Mahesh balanced—yet the war between Devas and Asuras shook the heavens.',
+      voiceHi: '/audio/voices/pro_1_hi.mp3',
+      voiceEn: '/audio/voices/pro_1_en.mp3',
       audioFile: '/audio/film/intro_cosmic.mp3',
     },
   },
@@ -61,6 +65,8 @@ export const PROLOGUE_BEATS: StoryBeat[] = [
       speakerEn: 'Narrator',
       textHi: 'Himshikhar par Indra Dev aur Asura sena ke beech bhishan yuddha chhida. Parajit Asuraon ne apna pratishodh lene ka sankalp liya.',
       textEn: 'Upon the frozen peaks, a fierce battle raged between Indra Dev and the Asuras. Defeated, the Asuras vowed to rise again.',
+      voiceHi: '/audio/voices/pro_2_hi.mp3',
+      voiceEn: '/audio/voices/pro_2_en.mp3',
       audioFile: '/audio/film/intro_cosmic.mp3',
     },
   },
@@ -76,6 +82,8 @@ export const PROLOGUE_BEATS: StoryBeat[] = [
       speakerEn: 'Narrator',
       textHi: 'Kathor tapasya se prasanna hokar Brahma Ji ne Ravana ko amarata ka vardaan diya. Ab ahankar se bhara Ravana, Kubera se Swarna Lanka chheenne nikal pada!',
       textEn: 'Pleased by his severe penance, Lord Brahma granted Ravana his boon. Empowered and proud, Ravana marches to seize Golden Lanka from Kubera!',
+      voiceHi: '/audio/voices/pro_3_hi.mp3',
+      voiceEn: '/audio/voices/pro_3_en.mp3',
       audioFile: '/audio/film/tapasya_brahma.mp3',
     },
   },
@@ -84,8 +92,8 @@ export const PROLOGUE_BEATS: StoryBeat[] = [
 export const CHAPTERS: ChapterDef[] = [
   {
     id: 1,
-    titleHi: 'Adhyay 1: Ravana Tapasya aur Lanka Vijay',
-    subtitleHi: 'Battle Kubera’s guards & claim Golden Lanka',
+    titleHi: 'Adhyay 1: Ravan Tapasya aur Lanka Vijay',
+    subtitleHi: 'Battle Kuber’s guards & claim Golden Lanka',
     heroRole: 'ravana',
     weapon: 'sword',
     weaponLabel: '⚔️ Chandrahasa Sword',
@@ -115,17 +123,21 @@ export const CHAPTERS: ChapterDef[] = [
     },
     lines: [
       {
-        speakerHi: 'Kubera',
+        speakerHi: 'Kuber',
         speakerEn: 'Kubera',
-        textHi: 'Ravana! Brahma ke vardaan ka yeh kaisa durupyog hai? Adharma ke marg par chalta hua tu apna hi vinash bula raha hai.',
+        textHi: 'Ravan! Brahma ke vardaan ka yeh kaisa durupyog hai? Adharma ke marg par chalta hua tu apna hi vinash bula raha hai.',
         textEn: 'Ravana! How dare you misuse Brahma’s boon? Walking the path of adharma, you invite your own downfall.',
+        voiceHi: '/audio/voices/ch1_1_hi.mp3',
+        voiceEn: '/audio/voices/ch1_1_en.mp3',
         audioFile: '/audio/film/lanka_kubera.mp3',
       },
       {
-        speakerHi: 'Ravana',
+        speakerHi: 'Ravan',
         speakerEn: 'Ravana',
-        textHi: 'Ab Lanka ka Samrat main hoon! Jab adharma itna badh gaya, tab dharti ki raksha ke liye Ayodhya mein Shri Rama ne avatar liya...',
-        textEn: 'I am the Emperor of Lanka now! As adharma grew across the earth, Shri Rama took birth in Ayodhya to restore dharma...',
+        textHi: 'Ab Lanka ka Samrat main hoon! Koi Dev ya Yaksha mere Chandrahasa ke aage tik nahi sakta.',
+        textEn: 'I am the Emperor of Lanka now! Neither Deva nor Yaksha can stand before my Chandrahasa.',
+        voiceHi: '/audio/voices/ch1_2_hi.mp3',
+        voiceEn: '/audio/voices/ch1_2_en.mp3',
         audioFile: '/audio/film/tapasya_brahma.mp3',
       },
     ],
@@ -167,6 +179,8 @@ export const CHAPTERS: ChapterDef[] = [
         speakerEn: 'Shri Rama',
         textHi: 'Lakshmana, pitashri ke vachan ki raksha hi hamara param dharma hai. Chaudah varsh ka yeh vanvaas humein satya ka marg dikhayega.',
         textEn: 'Lakshmana, upholding our father’s word is our highest duty. These fourteen years will guide us on the path of truth.',
+        voiceHi: '/audio/voices/ch2_1_hi.mp3',
+        voiceEn: '/audio/voices/ch2_1_en.mp3',
         audioFile: '/audio/film/ch1_vangaman.mp3',
       },
       {
@@ -174,6 +188,8 @@ export const CHAPTERS: ChapterDef[] = [
         speakerEn: 'Lakshmana',
         textHi: 'Bhaiya, jahan aap aur bhabhi Sita hain, wahi mere liye Ayodhya hai. Main sadaiv aapki raksha mein tatpar hoon.',
         textEn: 'Brother, wherever you and Sita are, that is Ayodhya to me. I stand ready to protect you always.',
+        voiceHi: '/audio/voices/ch2_2_hi.mp3',
+        voiceEn: '/audio/voices/ch2_2_en.mp3',
         audioFile: '/audio/film/ch1_vangaman.mp3',
       },
     ],
@@ -217,13 +233,17 @@ export const CHAPTERS: ChapterDef[] = [
         speakerEn: 'Mata Sita',
         textHi: 'Nath, aapne is bhayanak van-rakshasa se rishiyon ki raksha ki. Chitrakoot ka yeh tapovan ab surakshit hai.',
         textEn: 'My Lord, you protected the sages from that terrifying forest giant. Chitrakoot is safe once more.',
+        voiceHi: '/audio/voices/ch3_1_hi.mp3',
+        voiceEn: '/audio/voices/ch3_1_en.mp3',
         audioFile: '/audio/film/ch2_giant.mp3',
       },
       {
         speakerHi: 'Shri Rama',
         speakerEn: 'Shri Rama',
-        textHi: 'Site, ab humein Godavari tat ki aur chalna hoga, jahan Panchavati ka paavan van sthit hai.',
-        textEn: 'Sita, we must now journey toward the banks of the Godavari, where Panchavati lies.',
+        textHi: 'Bharata, tum Ayodhya laut kar rajya sambhalo. Ab hum Godavari tat par Panchavati ki aur badhenge.',
+        textEn: 'Bharata, return and rule Ayodhya justly. We shall now journey toward Panchavati by the Godavari.',
+        voiceHi: '/audio/voices/ch3_2_hi.mp3',
+        voiceEn: '/audio/voices/ch3_2_en.mp3',
         audioFile: '/audio/film/ch2_giant.mp3',
       },
     ],
@@ -267,6 +287,8 @@ export const CHAPTERS: ChapterDef[] = [
         speakerEn: 'Lakshmana',
         textHi: 'Bhaiya, Khara-Dushana ki sena parajit ho chuki hai. Shurpanakha apmanit hokar Lanka laut gayi hai.',
         textEn: 'Brother, Khara and Dushana’s forces are defeated. Shurpanakha has fled back to Lanka.',
+        voiceHi: '/audio/voices/ch4_1_hi.mp3',
+        voiceEn: '/audio/voices/ch4_1_en.mp3',
         audioFile: '/audio/film/ch3_panchavati.mp3',
       },
       {
@@ -274,6 +296,8 @@ export const CHAPTERS: ChapterDef[] = [
         speakerEn: 'Shri Rama',
         textHi: 'Satark rehna Lakshmana — ab Ravana avashya hi koi mayavi chhal rachega.',
         textEn: 'Stay vigilant, Lakshmana—Ravana will surely devise a treacherous illusion next.',
+        voiceHi: '/audio/voices/ch4_2_hi.mp3',
+        voiceEn: '/audio/voices/ch4_2_en.mp3',
         audioFile: '/audio/film/ch3_panchavati.mp3',
       },
     ],
@@ -315,6 +339,8 @@ export const CHAPTERS: ChapterDef[] = [
         speakerEn: 'Mata Sita',
         textHi: 'He Nath! Us adbhut Swarna Mrig ko dekhiye — iski swarnim aabha kitni manmohak hai.',
         textEn: 'O Lord! Look at that wondrous golden deer—how radiant and enchanting it appears.',
+        voiceHi: '/audio/voices/ch5_1_hi.mp3',
+        voiceEn: '/audio/voices/ch5_1_en.mp3',
         audioFile: '/audio/film/ch4_jatayu.mp3',
       },
       {
@@ -322,6 +348,8 @@ export const CHAPTERS: ChapterDef[] = [
         speakerEn: 'Narrator',
         textHi: 'Mayavi Maricha ki pukaar par Ram aur Lakshman van mein gaye. Sadhu vesh mein Ravana ne Sita ka haran kiya, aur veer Jatayu ne aakash mein Ravana se yuddha kar apna balidan diya!',
         textEn: 'Lured by Maricha’s cry, Rama and Lakshmana left the hut. Disguised as a sage, Ravana abducted Sita—and noble Jatayu fought him in the skies until his final breath!',
+        voiceHi: '/audio/voices/ch5_2_hi.mp3',
+        voiceEn: '/audio/voices/ch5_2_en.mp3',
         audioFile: '/audio/film/ch4_jatayu.mp3',
       },
     ],
