@@ -17,6 +17,8 @@ export class CinematicDirector {
   private beats: StoryBeat[] = [];
   private beatIdx = 0;
   private beatTimer = 0;
+  private audioFinished = false;
+  private finishDelay = 0;
   private onComplete: (() => void) | null = null;
   private audio: FilmAudioPlayer;
 
@@ -39,6 +41,8 @@ export class CinematicDirector {
     this.beats = beats;
     this.beatIdx = 0;
     this.beatTimer = 0;
+    this.audioFinished = false;
+    this.finishDelay = 0;
     this.isIdleVignette = isIdleVignette;
     this.onComplete = onComplete;
     this.active = true;
@@ -68,6 +72,10 @@ export class CinematicDirector {
 
   private _showBeat(lang: Lang) {
     const b = this.beats[this.beatIdx];
+    const currentBeat = this.beatIdx;
+    this.audioFinished = false;
+    this.finishDelay = 0;
+
     this.bannerTitle.textContent = b.bannerTitle;
     this.bannerSub.textContent = b.bannerSub;
     this.bannerEl.classList.remove('hidden');
@@ -77,11 +85,18 @@ export class CinematicDirector {
     this.captionSpeaker.textContent = speaker;
     this.captionLine.textContent = text;
 
-    void this.audio.playClip(b.line.audioFile).then((played) => {
+    const markDone = () => {
+      if (this.active && this.beatIdx === currentBeat) {
+        this.audioFinished = true;
+      }
+    };
+
+    void this.audio.playClip(b.line.audioFile, markDone).then((played) => {
+      if (!this.active || this.beatIdx !== currentBeat) return;
       if (played) {
-        this.audioStatus.textContent = '🔊 Film Audio Active';
+        this.audioStatus.textContent = '🔊 Film Audio Playing';
       } else {
-        this.audio.speakDialogue(text, speaker, lang);
+        this.audio.speakDialogue(text, speaker, lang, markDone);
         this.audioStatus.textContent = '🗣️ Voice & Caption Mode';
       }
     });
@@ -105,12 +120,20 @@ export class CinematicDirector {
     if (!this.active || this.beats.length === 0) return null;
     const b = this.beats[this.beatIdx];
     this.beatTimer += dt;
-    if (this.beatTimer >= b.durationSec) {
+
+    // Wait for narration/audio to complete (or safety max 22s) before advancing
+    if (this.audioFinished) {
+      this.finishDelay += dt;
+      if (this.finishDelay >= 0.75) {
+        this.advance(lang);
+        if (!this.active) return null;
+      }
+    } else if (this.beatTimer >= Math.max(b.durationSec, 22)) {
       this.advance(lang);
       if (!this.active) return null;
     }
 
-    const angle = this.beatTimer * 0.28 + this.beatIdx * 1.4;
+    const angle = this.beatTimer * 0.24 + this.beatIdx * 1.4;
     return {
       camPos: {
         x: b.camFocus.x + Math.sin(angle) * b.camRadius,

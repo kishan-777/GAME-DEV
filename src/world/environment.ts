@@ -23,6 +23,8 @@ export interface WorldColliders {
 export function buildSacredEnvironment(scene: THREE.Scene): {
   colliders: WorldColliders;
   particles: THREE.Points;
+  hemi: THREE.HemisphereLight;
+  sun: THREE.DirectionalLight;
 } {
   const colliders: WorldColliders = { boxes: [], cylinders: [] };
 
@@ -129,7 +131,7 @@ export function buildSacredEnvironment(scene: THREE.Scene): {
   const particles = new THREE.Points(pGeo, pMat);
   scene.add(particles);
 
-  return { colliders, particles };
+  return { colliders, particles, hemi, sun };
 }
 
 function buildPanchavatiKutia(scene: THREE.Scene, colliders: WorldColliders, x: number, z: number) {

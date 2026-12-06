@@ -32,6 +32,7 @@ body {
 .overlay {
   position: fixed;
   inset: 0;
+  pointer-events: auto;
   padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   background: radial-gradient(circle at center, rgba(41, 23, 9, 0.78), rgba(14, 9, 5, 0.94));
   backdrop-filter: blur(8px);

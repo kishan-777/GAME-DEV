@@ -2,6 +2,7 @@ import './styles.css';
 import * as THREE from 'three';
 import { buildTerrain, getTerrainHeight } from './world/terrain';
 import { buildSacredEnvironment } from './world/environment';
+import { SkyTimeSystem } from './world/timeOfDay';
 import {
   HeroController,
   createMythicCharacter,
@@ -29,7 +30,8 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.2, 400);
 
 const { waterMesh } = buildTerrain(scene);
-const { colliders, particles } = buildSacredEnvironment(scene);
+const { colliders, particles, hemi, sun } = buildSacredEnvironment(scene);
+const skyTime = new SkyTimeSystem(scene, hemi, sun);
 
 // Protagonist & Combat
 const hero = new HeroController(scene, -24, -28);
@@ -281,6 +283,10 @@ document.getElementById('lang-en-btn')!.addEventListener('click', () => setLangu
 document.getElementById('hud-lang-btn')!.addEventListener('click', () => {
   setLanguage(lang === 'hi' ? 'en' : 'hi');
 });
+const timeBtn = document.getElementById('hud-time-btn')!;
+timeBtn.addEventListener('click', () => {
+  timeBtn.textContent = skyTime.cyclePreset();
+});
 document.getElementById('hud-story-btn')!.addEventListener('click', () => {
   if (cinematic.active || dialogueActive) return;
   if (document.pointerLockElement) document.exitPointerLock();
@@ -347,7 +353,7 @@ renderer.domElement.addEventListener('touchmove', (e) => {
       const dy = t.clientY - lastTouchPos.y;
       lastTouchPos = { x: t.clientX, y: t.clientY };
       camYaw -= dx * 0.0055;
-      camPitch = Math.max(0.08, Math.min(1.0, camPitch + dy * 0.0045));
+      camPitch = Math.max(-0.65, Math.min(1.22, camPitch + dy * 0.0045));
       break;
     }
   }
@@ -375,6 +381,9 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
+  if (e.code === 'KeyT' && !dialogueActive) {
+    timeBtn.textContent = skyTime.cyclePreset();
+  }
   if (e.code === 'KeyE' && !dialogueActive) {
     const canTalk = !activeChapter.hasBattle || combat.allDefeated();
     const d = Math.hypot(hero.pos.x - activeChapter.target.x, hero.pos.z - activeChapter.target.z);
@@ -408,7 +417,7 @@ window.addEventListener('mousemove', (e) => {
   if (!inGame || dialogueActive || cinematic.active) return;
   if (document.pointerLockElement === renderer.domElement || isDragging) {
     camYaw -= e.movementX * 0.0032;
-    camPitch = Math.max(0.08, Math.min(1.0, camPitch + e.movementY * 0.0026));
+    camPitch = Math.max(-0.65, Math.min(1.22, camPitch + e.movementY * 0.0026));
   }
 });
 
@@ -426,6 +435,8 @@ function animate(now: number) {
 
   waterMesh.position.y = -0.55 + Math.sin(now * 0.0018) * 0.05;
   particles.rotation.y += dt * 0.025;
+  skyTime.update(dt);
+  timeBtn.textContent = skyTime.getLabel();
 
   if (goldenDeer.visible) {
     goldenDeer.position.y = getTerrainHeight(64, 54) + Math.abs(Math.sin(now * 0.004)) * 0.45;
@@ -518,12 +529,13 @@ function animate(now: number) {
     }
   }
 
-  // Smooth third-person camera
-  const lookAt = new THREE.Vector3(hero.pos.x, hero.pos.y + 1.65, hero.pos.z);
+  // Smooth third-person camera (allows full sky look when camPitch < 0)
+  const skyTilt = camPitch < 0 ? -Math.sin(camPitch) * 6.5 : 0;
+  const lookAt = new THREE.Vector3(hero.pos.x, hero.pos.y + 1.65 + skyTilt, hero.pos.z);
   const dist = 5.4;
   const desired = new THREE.Vector3(
     lookAt.x + Math.sin(camYaw) * Math.cos(camPitch) * dist,
-    lookAt.y + Math.sin(camPitch) * dist,
+    hero.pos.y + 1.65 + Math.sin(camPitch) * dist,
     lookAt.z + Math.cos(camYaw) * Math.cos(camPitch) * dist
   );
   const groundAtCam = getWalkableGroundY(desired.x, desired.z) + 0.6;

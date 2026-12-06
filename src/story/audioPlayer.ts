@@ -4,6 +4,7 @@ export class FilmAudioPlayer {
 
   stop() {
     if (this.currentAudio) {
+      this.currentAudio.onended = null;
       this.currentAudio.pause();
       this.currentAudio.currentTime = 0;
       this.currentAudio = null;
@@ -15,9 +16,9 @@ export class FilmAudioPlayer {
 
   /**
    * Attempts to play a local film audio clip (e.g. /audio/film/intro_cosmic.mp3).
-   * Returns true if audio started playing, or false if not hosted.
+   * Fires onEnded when playback finishes naturally.
    */
-  async playClip(url?: string): Promise<boolean> {
+  async playClip(url?: string, onEnded?: () => void): Promise<boolean> {
     this.stop();
     if (!url || this.muted) return false;
 
@@ -29,6 +30,9 @@ export class FilmAudioPlayer {
 
       const audio = new Audio(url);
       this.currentAudio = audio;
+      if (onEnded) {
+        audio.onended = () => onEnded();
+      }
       await audio.play();
       return true;
     } catch {
@@ -37,8 +41,11 @@ export class FilmAudioPlayer {
     }
   }
 
-  speakDialogue(text: string, speaker: string, lang: 'hi' | 'en') {
-    if (this.muted || !('speechSynthesis' in window)) return;
+  speakDialogue(text: string, speaker: string, lang: 'hi' | 'en', onEnded?: () => void) {
+    if (this.muted || !('speechSynthesis' in window)) {
+      if (onEnded) setTimeout(onEnded, Math.max(5000, text.length * 75));
+      return;
+    }
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
     const s = speaker.toLowerCase();
@@ -48,11 +55,9 @@ export class FilmAudioPlayer {
     const isNarrator = s.includes('narrator') || s.includes('katha');
 
     if (isNarrator) {
-      // Heavy, deep male bass narrator voice
       utter.pitch = 0.62;
       utter.rate = 0.88;
     } else if (isFemale) {
-      // Clear female character voice
       utter.pitch = 1.28;
       utter.rate = 0.96;
     } else if (s.includes('ravana') || s.includes('viradha') || s.includes('dasharatha')) {
@@ -74,6 +79,11 @@ export class FilmAudioPlayer {
 
     const matched = pool.find((v) => genderRegex.test(v.name)) || pool[0];
     if (matched) utter.voice = matched;
+
+    if (onEnded) {
+      utter.onend = () => onEnded();
+      utter.onerror = () => onEnded();
+    }
     window.speechSynthesis.speak(utter);
   }
 }

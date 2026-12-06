@@ -60,6 +60,7 @@
     </div>
 
     <div class="hud-top-right">
+      <button id="hud-time-btn" class="hud-btn">🌅 Golden Hour</button>
       <button id="hud-story-btn" class="hud-btn">🎬 Story Mode</button>
       <button id="hud-lang-btn" class="hud-btn">Hindi / EN</button>
       <button id="hud-menu-btn" class="hud-btn">Adhyay Menu</button>
@@ -81,15 +82,15 @@
         <button id="touch-attack-btn" class="touch-btn attack">⚔️</button>
       </div>
     </div>
+  </div>
 
-    <!-- Chapter Complete Banner -->
-    <div id="chapter-end-modal" class="overlay hidden">
-      <div class="sacred-card">
-        <div class="sanskrit-tag">ADHYAY COMPLETE</div>
-        <h2 id="end-chapter-name">Adhyay Complete</h2>
-        <p id="end-chapter-desc" class="subtitle"></p>
-        <button id="next-chapter-btn" class="gold-btn">Next Adhyay</button>
-      </div>
+  <!-- Chapter Complete Banner (outside #hud so pointer-events always work) -->
+  <div id="chapter-end-modal" class="overlay hidden">
+    <div class="sacred-card">
+      <div class="sanskrit-tag">ADHYAY COMPLETE</div>
+      <h2 id="end-chapter-name">Adhyay Complete</h2>
+      <p id="end-chapter-desc" class="subtitle"></p>
+      <button id="next-chapter-btn" class="gold-btn">Next Adhyay</button>
     </div>
   </div>
 
